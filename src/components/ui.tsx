@@ -13,7 +13,7 @@ export const moduleBlurb: Record<Module, string> = {
   workout: 'Warm-up · main work · cooldown',
   mobility: 'Floor-to-standing stretch flow',
   rehab: 'Right forearm range, strength and grip',
-  foam: 'Left-hand handles, plus the right-hand ladder once OK’d',
+  foam: 'Right + left handles, plus extra right-hand & two-hand drills as you unlock them',
 }
 
 export function CategoryPill({ item }: { item: Exercise }) {

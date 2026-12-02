@@ -56,7 +56,7 @@ function blocks(day: string, entries: Block[]) {
   return entries.map(([key, category, entry]) => row(day + key, category, entry, key))
 }
 
-type Meta = Pick<Exercise, 'gate' | 'family' | 'rung' | 'equipment' | 'side' | 'range'> & { flag?: boolean }
+type Meta = Pick<Exercise, 'gate' | 'family' | 'rung' | 'equipment' | 'side' | 'range'> & { flag?: boolean; id?: string }
 /* New rows get name-based ids so reordering never breaks your logged history. */
 function more(category: Category, list: [Entry, Meta][]) {
   return list.map(([entry, meta]) => ({ ...row('x-' + entry[0].toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/-$/, ''), category, entry), ...meta }))
@@ -228,19 +228,20 @@ export function circuitRows(week: number) {
   }))).flat()
 }
 
+const foamEach = 'Foam ball · each hand'
 export const foamRows = rows('foam-', handles, [
-  ['Low ankle pounds', 3, '30 s', 'dribbleLow', 'Pound the foam ball hard with the left fingertips below the knee. | Avoid chasing the ball beyond your training space.', 15, '', 'Foam ball · left hand', 30],
-  ['Knee-height pounds', 3, '30 s', 'dribble', 'Stay in your stance and snap the left wrist for a consistent knee-height rebound. | Avoid letting the ball travel outside your stance.', 15, '', 'Foam ball · left hand', 30],
-  ['Shoulder-height pounds', 3, '30 s', 'dribbleHigh', 'Drive the foam ball down with the left hand and meet the higher rebound. | Keep the right arm out of the drill.', 15, '', 'Foam ball · left hand', 30],
-  ['Front-to-back V-dribbles', 3, '30 s', 'vDribble', 'Use the left fingertips to send the ball forward and back beside the hip. | Keep the rebound within your one-meter lane.', 15, '', 'Foam ball · left hand', 30],
-  ['Side-to-side V-dribbles', 3, '30 s', 'vSide', 'Roll the left hand around the ball to make a tight side-to-side V in front of you. | Avoid catching and carrying the ball.', 15, '', 'Foam ball · left hand', 30],
-  ['Hip-pocket pull-back + head fake', 3, '30 s', 'gather', 'Show the fake with your eyes and shoulders, then pull the rebound back beside the left hip. | Avoid turning the fake into a big step.', 15, '', 'Foam ball · left hand', 30],
-  ['Seated / kneeling figure-8 weave', 3, '30 s', 'weave', 'Use short left-hand taps around and under the legs. Reset between loops as needed. | Keep right-hand support out of the drill.', 15, '', 'Foam ball · left hand', 30],
-  ['Left dribble + tennis ball toss', 4, '30 s', 'dual', 'Dribble left, toss and catch the tennis ball with the same hand during the foam-ball rebound, then resume. Start with a single low toss. | Reset if the timing breaks. Never reach with the right hand to save a ball.', 15, '', 'Foam ball + tennis ball · left only', 30],
-  ['Silent wall tap + high-pickup footwork', 3, '10 / side', 'pickup', 'Jab or drop-step, pound the foam ball, and gather it into the left pocket. | Keep the feet and ball inside the two-meter square.', 15, '', 'Foam ball · left hand'],
+  ['Low ankle pounds', 3, '30 s / hand', 'dribbleLow', 'Pound the foam ball hard with the fingertips below the knee, keeping the right hand smooth and pain-free. | Avoid slapping with the palm or chasing the ball beyond your space.', 15, '', foamEach, 60],
+  ['Knee-height pounds', 3, '30 s / hand', 'dribble', 'Stay in your stance and snap the wrist for a consistent knee-height rebound on the working side. | Avoid letting the ball travel outside your stance.', 15, '', foamEach, 60],
+  ['Shoulder-height pounds', 3, '30 s / hand', 'dribbleHigh', 'Drive the foam ball down with one hand and meet the higher rebound under control. | Stop right-hand reps if forearm pain reaches 2/10.', 15, '', foamEach, 60],
+  ['Front-to-back V-dribbles', 3, '30 s / hand', 'vDribble', 'Use the fingertips to send the ball forward and back beside the working hip. | Keep the rebound within your one-meter lane.', 15, '', foamEach, 60],
+  ['Side-to-side V-dribbles', 3, '30 s / hand', 'vSide', 'Roll the working hand around the ball to make a tight side-to-side V in front of you. | Avoid catching and carrying the ball.', 15, '', foamEach, 60],
+  ['Hip-pocket pull-back + head fake', 3, '30 s / hand', 'gather', 'Show the fake with your eyes and shoulders, then pull the rebound back beside the working hip. | Avoid turning the fake into a big step.', 15, '', foamEach, 60],
+  ['Seated / kneeling figure-8 weave', 3, '30 s / hand', 'weave', 'Use short one-hand taps around and under the legs with the working hand, then switch hands on the bell. | Avoid leaning weight onto the free hand.', 15, '', foamEach, 60],
+  ['One-hand dribble + tennis ball toss', 4, '30 s / hand', 'dual', 'Dribble with the working hand while tossing and catching the tennis ball with that same hand during the rebound. Start with a single low toss. | Reset if the timing breaks; never lunge to save a loose ball.', 15, '', 'Foam ball + tennis ball · each hand', 60],
+  ['Silent wall tap + high-pickup footwork', 3, '10 / side', 'pickup', 'Jab or drop-step, pound the foam ball, and gather it into the working hip pocket. | Keep the feet and ball inside the two-meter square.', 15, '', foamEach],
 ])
 for (let i = 0; i < 3; i++) foamRows[i].block = 'A' + (i + 1)
-foamRows.forEach(item => { item.side = 'left' })
+foamRows.forEach(item => { item.side = 'each' })
 for (const [i, family] of [[0, 'pound-low'], [1, 'pound-knee'], [2, 'pound-high'], [4, 'v-side'], [7, 'toss-combo']] as const) Object.assign(foamRows[i], { family, rung: 1 })
 const expansionBase = rows('foam-next-', handles, [
   ['Two-hand crossover', 3, '30 s', 'crossover', 'Alternate hands in a low crossover within the cleared range. | Avoid reaching outside your base.', 15, '', 'Foam ball · both hands', 30],
@@ -251,13 +252,13 @@ const foamL = 'Foam ball · left hand', foamR = 'Foam ball · right hand', foam2
 const slot = (list: Exercise[], family: string) => list.find(item => item.family === family)!
 /* Ball handling for a 2 × 2 m dorm space. Families let the coach engine swap a stale drill for a sibling. */
 export const handleDrills = more(handles, [
-  [['Fingertip pulse control · left', 3, '30 s', 'dribbleLow', 'Keep the ball a few centimetres off the floor with rapid fingertip pulses. | Avoid slapping with the palm.', 15, '', foamL, 30], { gate: 'now', family: 'pound-low', rung: 1, equipment: ['foam ball'], side: 'left', range: [30, 45] }],
-  [['Hesitation pound · left', 3, '30 s', 'dribble', 'Pound hard three times, freeze the ball in a soft hesitation at the hip, then explode back into pounds. | Avoid standing up tall on the hesitation.', 15, '', foamL, 30], { gate: 'now', family: 'pound-knee', rung: 1, equipment: ['foam ball'], side: 'left', range: [30, 45] }],
-  [['Eyes-closed pound · left', 3, '30 s', 'dribble', 'Close your eyes and keep a steady knee-height pound by feel. | Open your eyes and reset if the ball drifts.', 15, '', foamL, 30], { gate: 'now', family: 'pound-knee', rung: 1, equipment: ['foam ball'], side: 'left', range: [30, 45] }],
-  [['Three-height pound ladder · left', 3, '30 s', 'dribbleHigh', 'Five pounds at the ankle, five at the knee, five at the shoulder, then back down without stopping. | Avoid letting the ball leave your stance.', 15, '', foamL, 30], { gate: 'now', family: 'pound-high', rung: 1, equipment: ['foam ball'], side: 'left', range: [30, 45] }],
-  [['In-and-out dribble · left', 3, '30 s', 'vSide', 'Push the ball toward your middle, then snap it back outside with the hand on top, like a fake crossover. | Avoid carrying the ball.', 15, '', foamL, 30], { gate: 'now', family: 'v-side', rung: 1, equipment: ['foam ball'], side: 'left', range: [30, 45] }],
-  [['Wall toss + dribble · left', 3, '30 s', 'dual', 'Dribble left while tossing the tennis ball off the wall with the same hand, catching it in rhythm. | Reset if the timing breaks. Never reach with the right hand.', 15, '', 'Foam ball + tennis ball · left only', 30], { gate: 'now', family: 'toss-combo', rung: 1, equipment: ['foam ball', 'tennis ball', 'wall'], side: 'left', range: [30, 45] }],
-  [['Wall fingertip taps · left', 3, '30 s', 'toss', 'Hold the ball on the wall at head height and tap it up and down fast with the left fingertips. | Avoid pushing with the palm.', 15, '', foamL, 30], { gate: 'now', family: 'react-left', rung: 1, equipment: ['foam ball', 'wall'], side: 'left', range: [30, 45] }],
+  [['Fingertip pulse control', 3, '30 s / hand', 'dribbleLow', 'Keep the ball a few centimetres off the floor with rapid fingertip pulses on the working hand. | Avoid slapping with the palm.', 15, '', foamEach, 60], { id: 'x-fingertip-pulse-control-left', gate: 'now', family: 'pound-low', rung: 1, equipment: ['foam ball'], side: 'each', range: [30, 45] }],
+  [['Hesitation pound', 3, '30 s / hand', 'dribble', 'Pound hard three times, freeze the ball in a soft hesitation at the hip, then explode back into pounds. | Avoid standing up tall on the hesitation.', 15, '', foamEach, 60], { id: 'x-hesitation-pound-left', gate: 'now', family: 'pound-knee', rung: 1, equipment: ['foam ball'], side: 'each', range: [30, 45] }],
+  [['Eyes-closed pound', 3, '30 s / hand', 'dribble', 'Close your eyes and keep a steady knee-height pound by feel on each hand. | Open your eyes and reset if the ball drifts.', 15, '', foamEach, 60], { id: 'x-eyes-closed-pound-left', gate: 'now', family: 'pound-knee', rung: 1, equipment: ['foam ball'], side: 'each', range: [30, 45] }],
+  [['Three-height pound ladder', 3, '30 s / hand', 'dribbleHigh', 'Five pounds at the ankle, five at the knee, five at the shoulder, then back down without stopping. | Avoid letting the ball leave your stance.', 15, '', foamEach, 60], { id: 'x-three-height-pound-ladder-left', gate: 'now', family: 'pound-high', rung: 1, equipment: ['foam ball'], side: 'each', range: [30, 45] }],
+  [['In-and-out dribble', 3, '30 s / hand', 'vSide', 'Push the ball toward your middle, then snap it back outside with the hand on top, like a fake crossover. | Avoid carrying the ball.', 15, '', foamEach, 60], { id: 'x-in-and-out-dribble-left', gate: 'now', family: 'v-side', rung: 1, equipment: ['foam ball'], side: 'each', range: [30, 45] }],
+  [['Wall toss + dribble', 3, '30 s / hand', 'dual', 'Dribble with the working hand while tossing the tennis ball off the wall with that same hand, catching it in rhythm. | Reset if the timing breaks; never lunge for a loose ball.', 15, '', 'Foam ball + tennis ball · each hand', 60], { id: 'x-wall-toss-dribble-left', gate: 'now', family: 'toss-combo', rung: 1, equipment: ['foam ball', 'tennis ball', 'wall'], side: 'each', range: [30, 45] }],
+  [['Wall fingertip taps', 3, '30 s / hand', 'toss', 'Hold the ball on the wall at head height and tap it up and down fast with the fingertips of the working hand. | Avoid pushing with the palm.', 15, '', foamEach, 60], { id: 'x-wall-fingertip-taps-left', gate: 'now', family: 'wall-taps', rung: 1, equipment: ['foam ball', 'wall'], side: 'each', range: [30, 45] }],
   [['One-hand drop and catch · left', 3, '10', 'toss', 'Hold the tennis ball at shoulder height, palm down, let go, and snatch it before it passes your waist. | Avoid scooping from below.', 15, '', 'Tennis ball · left hand'], { gate: 'now', family: 'react-left', rung: 1, equipment: ['tennis ball'], side: 'left', range: [10, 20] }],
   [['Reaction toss off the wall · left', 3, '30 s', 'toss', 'Toss the tennis ball at the wall from your stance and catch it left-handed wherever it comes back. Vary the angle. | Avoid stepping out of your lane.', 15, '', 'Tennis ball · left hand', 30], { gate: 'now', family: 'react-left', rung: 1, equipment: ['tennis ball', 'wall'], side: 'left', range: [30, 45] }],
   // Right-hand ladder after the light right-hand OK: soft, never faster than your left-hand pace, stop at 2/10 pain.
@@ -281,7 +282,7 @@ export const handleDrills = more(handles, [
   [['Two-ball alternating pound', 3, '30 s', 'dribble', 'Alternate the two balls like pistons, one up while the other is down. | Avoid an uneven rhythm.', 15, '', 'Foam ball + basketball', 30], { gate: 'phase1', family: 'two-ball', rung: 2, equipment: ['foam ball', 'basketball'], side: 'both', range: [30, 45] }],
   [['Two-ball high-low', 3, '30 s', 'dribbleHigh', 'One ball pounds low while the other pounds shoulder high, then switch. | Avoid looking down.', 15, '', 'Foam ball + basketball', 30], { gate: 'phase1', family: 'two-ball', rung: 3, equipment: ['foam ball', 'basketball'], side: 'both', range: [30, 45] }],
 ])
-export const leftHandles = [...foamRows, slot(handleDrills, 'react-left')]
+export const leftHandles = [...foamRows, slot(handleDrills, 'wall-taps')]
 export const rightHandles = ['rh-dribble', 'react-right', 'two-light'].map(family => slot(handleDrills, family))
 export const expansion = [...expansionBase, slot(handleDrills, 'two-ball')]
 
@@ -341,7 +342,7 @@ export const progression = [
   ['6', 'Deload + retest', '2–3 sets · retest squat and calf reps', 'About 50 contacts · retest squat jump reach', 'Easy bands'],
 ]
 export const phases = [
-  { name: 'Pre-Clearance Foundation', span: 'Nov 2026 – Jan 2027', basketball: 'Left-hand foam-ball training · no games or contact', rows: [] as Exercise[] },
+  { name: 'Pre-Clearance Foundation', span: 'Nov 2026 – Jan 2027', basketball: 'Each-hand foam-ball handles · no games or contact', rows: [] as Exercise[] },
   { name: 'Controlled Re-entry', span: 'Weeks 1–2 after clearance', basketball: 'Stationary dribbling and close-range form shooting', rows: rows('ph1-', upper, [
     ['Incline bench push-up', 3, '10–12', 'inclinePushup', 'Hands on the edge of a secured bench, body in a straight line. | Stop if the forearm becomes symptomatic.', 60],
     ['Light dumbbell row or band row', 3, 'Per clearance', 'dbRow', 'Draw the elbow toward the hip within the cleared load and range. | Avoid twisting.', 60, '', '5–10 kg or band'],

@@ -86,7 +86,7 @@ function equipmentFor(exercise: Exercise, motion: Motion, protectedArm: boolean)
   const band = Boolean(motion.band) && /band/i.test(load)
   const hasDb = /\bkg\b|dumbbell|\bDB\b/i.test(load)
   const db = hasDb ? (motion.db ?? (/left/i.test(load) ? 'l' : 'both')) : undefined
-  const guard = protectedArm && motion.arms !== 'both' && !exercise.flag && exercise.category !== 'Forearm Rehab' && exercise.side !== 'right'
+  const guard = protectedArm && motion.arms !== 'both' && !exercise.flag && exercise.category !== 'Forearm Rehab' && exercise.side !== 'right' && exercise.side !== 'each'
   return { band, db, guard }
 }
 
@@ -217,15 +217,16 @@ function useClock(playing: boolean, reset: string) {
   return time
 }
 
-type Props = { exercise: Exercise; protectedArm: boolean; playing?: boolean; compact?: boolean; controls?: boolean; className?: string }
-export function ExerciseAnimation({ exercise, protectedArm, playing, compact = false, controls = !compact, className = '' }: Props) {
+type Props = { exercise: Exercise; protectedArm: boolean; mirror?: boolean; playing?: boolean; compact?: boolean; controls?: boolean; className?: string }
+export function ExerciseAnimation({ exercise, protectedArm, mirror, playing, compact = false, controls = !compact, className = '' }: Props) {
   const id = useId()
   const reduced = useReducedMotion()
   const [override, setOverride] = useState<boolean>()
   const motion = motionFor(exercise.move)
   const run = (playing ?? true) && (override ?? !reduced)
   const time = useClock(run, exercise.id + exercise.move)
-  const title = exercise.name + (motion ? '. ' + motion.caption : '') + (protectedArm ? '. Right arm shown in muted blue to protect the forearm.' : '')
+  const guarded = protectedArm && motion?.arms !== 'both' && !exercise.flag && exercise.category !== 'Forearm Rehab' && exercise.side !== 'right' && exercise.side !== 'each'
+  const title = exercise.name + (motion ? '. ' + motion.caption : '') + (guarded ? '. Right arm shown in muted blue to protect the forearm.' : '')
 
   const model = useMemo(() => {
     if (!motion || motion.closeup || !motion.keys) return undefined
@@ -281,7 +282,7 @@ export function ExerciseAnimation({ exercise, protectedArm, playing, compact = f
   }
   return <figure className={'anim ' + (compact ? 'compact ' : '') + className}>
     {/* Right-hand drills reuse the left-hand rig, mirrored. */}
-    <div className={'anim-stage' + (exercise.side === 'right' && model && exercise.move !== 'dribbleRight' ? ' mirror' : '')}>{figure}</div>
+    <div className={'anim-stage' + ((mirror ?? exercise.side === 'right') && model && exercise.move !== 'dribbleRight' ? ' mirror' : '')}>{figure}</div>
     {!compact && label && <span className="anim-label" aria-live="off">{label}</span>}
     {controls && <button type="button" className="anim-toggle" onClick={() => setOverride(!run)} aria-label={run ? 'Pause demo' : 'Play demo'} title={run ? 'Pause demo' : 'Play demo'}>{run ? <Pause size={15}/> : <Play size={15}/>}</button>}
     {!compact && motion && <figcaption>{motion.caption}</figcaption>}

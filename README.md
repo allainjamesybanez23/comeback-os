@@ -4,8 +4,8 @@ A Windows desktop training and recovery app. The installer and portable edition 
 
 ## Run the included build
 
-- Run **Comeback-OS-Setup-1.1.0.exe** for a per-user installation.
-- Run **Comeback-OS-Portable-1.1.0.exe** directly to launch without installing. The portable edition stores its workouts in the Windows profile, so logs survive closing it.
+- Run **Comeback-OS-Setup-1.1.1.exe** for a per-user installation.
+- Run **Comeback-OS-Portable-1.1.1.exe** directly to launch without installing. The portable edition stores its workouts in the Windows profile, so logs survive closing it.
 - If using the unpacked Windows ZIP, extract the full folder and run **Comeback OS.exe** inside it. Keep the executable with its runtime files.
 - Both editions are unsigned. Build with your own Windows signing certificate if you distribute the app.
 
@@ -27,7 +27,7 @@ Each day has four separate sessions on the **Today** screen:
 - **Workout** – warm-up → main work → (Mon/Wed/Fri) grip & forearm → cooldown. Supersets alternate (A1 → A2 → rest → repeat) and every block uses the same set count, so rounds stay clean.
 - **Stretching** – a floor-to-standing flow (long flow on Sunday).
 - **Forearm rehab** – range of motion (incl. tendon glides and thumb opposition) → light strength → grip → toss → stretch.
-- **Ball handling** – left-hand foam-ball drills plus a reaction drill; a right-hand ladder (6 rungs) once light right-hand use is OK'd; two-hand drills after clearance.
+- **Ball handling** – each-hand foam-ball drills (right + left timers with a 3-second switch) plus wall fingertip taps; an extra right-hand ladder (6 rungs) once light right-hand use is OK'd; two-hand drills after clearance.
 
 Equipment: one 17 kg dumbbell, light bands, a bench, a low step, a wall, a foam ball, a tennis ball, a pillow and floor tape. Nothing needs a door anchor or pull-up bar. Optional extras (rice bucket, hand gripper, DIY wrist roller, real basketball, putty) are switched on in **Program → Weeks & phases**; exercises needing gear you don't have stay hidden.
 

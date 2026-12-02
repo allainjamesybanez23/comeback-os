@@ -6,6 +6,7 @@ import { motionFor } from '../src/anim/motions'
 import { benefits } from '../src/data/benefits'
 import { activePhase, blockedReason, calendarWeek, clearanceEarliest, editKey, gateLevel, migrate, stepSeconds, timerPlan, defaultReminders, dueReminders, eligiblePhase, exerciseSeries, formatDuration, weekTotals, fresh, loadKg, sessionTimes, plusDays, prescribed, programSections, queueFor, recoveryReasons, scheduleConflicts, sessionDone, statsFor, targetReps, weightTrend, weekFor, workSeconds, type State } from '../src/model'
 import { tempoTicks } from '../src/audio'
+import { spokenDose } from '../src/voice'
 
 test('launch falls in Week 3 and progression changes squat, plyos and Saturday intervals', () => {
   assert.equal(weekFor(fresh,'2026-11-23'),3)
@@ -183,6 +184,18 @@ test('per-side timed sets run as two clocks with a switch, right side first', ()
   assert.equal(workSeconds({ ...hold, reps: '20 s / hand', seconds: undefined }), 40)
   assert.equal(stepSeconds(hold), 63, 'session estimates include the switch')
   assert.deepEqual(timerPlan({ ...hold, reps: '10', seconds: undefined }), [])
+  const foamTimed = programSections(fresh, '2026-11-23', 'foam', '2026-11-23')[0].rows.filter(item => workSeconds(item) > 0)
+  assert.equal(foamTimed.length, 9)
+  for (const drill of foamTimed) {
+    assert.deepEqual(timerPlan(drill).map(part => [part.kind, part.seconds, part.label]), [
+      ['ready', 5, 'Get ready'], ['work', 30, 'Right · 1/2'], ['switch', 3, 'Switch sides'], ['work', 30, 'Left · 2/2'],
+    ], drill.name)
+  }
+  assert.equal(spokenDose('30 s / hand'), '30 seconds per hand')
+  const fastPound: State = { ...fresh, logs: { '2026-11-20': { sets: { 'foam-1:1': { contacts: 0, secs: 60, target: 60, rpe: 5, pain: 0 } } } } }
+  const scaled = rows(fastPound, '2026-11-23', 'foam').find(item => item.id === 'foam-1')!
+  assert.equal(scaled.reps, '35 s / hand')
+  assert.equal(scaled.seconds, 70)
 })
 
 test('gates: Phase 0 → light right-hand OK → surgeon phases, and pain rules override them', () => {

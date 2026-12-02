@@ -188,11 +188,12 @@ export function WorkoutPlayer(props: Props) {
   /* Timed sets follow timerPlan: get ready → work, or for per-side sets get ready → side 1 → switch → side 2. */
   function runSeg(i: number, target = step) {
     const part = timerPlan(target.item)[i]
+    const unit = /\/\s*hand\b/.test(target.item.reps) ? 'hand' : 'side'
     setSeg(i)
     run(part.kind, part.seconds)
     if (part.kind === 'ready') say(`Get ready. ${target.item.name}.`)
-    else if (part.kind === 'switch') { beep(650); say(part.side ? `Switch. ${part.side} side.` : 'Switch.') }
-    else { beep(860, true); say(i === 1 && part.side ? `Go. ${part.side} side.` : 'Go') }
+    else if (part.kind === 'switch') { beep(650); say(part.side ? `Switch. ${part.side} ${unit}.` : 'Switch.') }
+    else { beep(860, true); say(i === 1 && part.side ? `Go. ${part.side} ${unit}.` : 'Go') }
   }
   function startReady(target = step) {
     if (!target) return
@@ -382,13 +383,16 @@ export function WorkoutPlayer(props: Props) {
   const ringTone = phase === 'rest' ? '#8CA9F5' : phase === 'ready' ? '#F4F6F9' : '#FF5A3C'
   const urgent = Boolean(clock?.deadline && clock.left <= 3)
   const restNext = phase === 'rest'
+  const byHand = /\/\s*hand\b/.test(item.reps)
+  const activeSide = phase === 'ready' ? plan[1]?.side : phase === 'work' || phase === 'switch' ? plan[seg]?.side : undefined
+  const mirrorDemo = item.side === 'each' ? activeSide === 'Right' : undefined
 
   return <div className={'player-shell phase-' + phase} ref={root} tabIndex={-1}>
     {header}
     <main className="player-main">
       <section className={'demo-panel' + (restNext ? ' is-next' : '')} aria-label="Exercise demo">
         {restNext && <span className="demo-flag">Up next</span>}
-        <ExerciseAnimation key={item.id} exercise={item} protectedArm={props.phase === 0} className="player-anim"/>
+        <ExerciseAnimation key={item.id} exercise={item} protectedArm={props.phase === 0} mirror={mirrorDemo} className="player-anim"/>
         <div className="demo-cues">
           <WhyItHelps item={item} compact/>
           <ol className="cue-list">{cues.map((cue, i) => <li key={i}>{cue}</li>)}</ol>
@@ -423,13 +427,13 @@ export function WorkoutPlayer(props: Props) {
             {phase === 'ready' && clock ? <TimerRing fraction={clock.left / clock.duration} tone={ringTone} urgent>
               <span className="ring-label">Get ready</span><strong className="ring-count mono">{clock.left}</strong>
             </TimerRing> : phase === 'switch' && clock ? <TimerRing fraction={clock.left / clock.duration} tone="#8CA9F5" urgent>
-              <span className="ring-label">Switch sides</span><strong className="ring-count mono">{clock.left}</strong><span className="ring-label">{plan[seg + 1]?.label}</span>
+              <span className="ring-label">{byHand ? 'Switch hands' : 'Switch sides'}</span><strong className="ring-count mono">{clock.left}</strong><span className="ring-label">{plan[seg + 1]?.label}</span>
             </TimerRing> : phase === 'work' && clock ? <TimerRing fraction={clock.left / clock.duration} tone={ringTone} urgent={urgent}>
               <span className="ring-label">{clock.deadline ? plan[seg]?.label ?? 'Work' : 'Paused'}</span><strong className="ring-time mono">{formatClock(clock.left)}</strong>
             </TimerRing> : phase === 'rest' && clock ? <TimerRing fraction={clock.left / clock.duration} tone={ringTone} urgent={urgent}>
               <span className="ring-label">{clock.deadline ? 'Rest' : 'Rest paused'}</span><strong className="ring-time mono">{formatClock(clock.left)}</strong>
             </TimerRing> : timed ? <TimerRing fraction={pending ? 0 : 1} tone={ringTone}>
-              <span className="ring-label">{pending ? 'Set complete' : sided(item) ? 'Each side · auto switch' : 'Timed set'}</span><strong className="ring-time mono">{formatClock(sided(item) ? seconds / 2 : seconds)}</strong>
+              <span className="ring-label">{pending ? 'Set complete' : sided(item) ? (byHand ? 'Each hand · auto switch' : 'Each side · auto switch') : 'Timed set'}</span><strong className="ring-time mono">{formatClock(sided(item) ? seconds / 2 : seconds)}</strong>
             </TimerRing> : <div className="rep-target">
               <strong className="mono">{targetReps(item.reps) ?? item.reps}</strong>
               <span>{targetReps(item.reps) !== undefined ? item.reps.replace(/^\d+\s*/, '') || 'reps' : ''}</span>
@@ -438,7 +442,7 @@ export function WorkoutPlayer(props: Props) {
           </div>
 
           {phase === 'idle' && !timed && reps > 0 && <div className="log-inputs">
-            <Stepper label="Reps" value={reps} set={setReps} max={200} unit={/\/\s*(leg|side|arm)/.test(item.reps) ? 'per side' : 'done'}/>
+            <Stepper label="Reps" value={reps} set={setReps} max={200} unit={byHand ? 'per hand' : /\/\s*(leg|side|arm|foot)/.test(item.reps) ? 'per side' : 'done'}/>
             {showKg && <Stepper label="Weight" value={kg} set={setKg} step={0.5} max={300} unit="kg"/>}
           </div>}
           {pending && manual && <label className="field contacts-field">Foot contacts this set<input type="number" value={contacts} min={0} max={500} onChange={event => { setContacts(event.target.value); setContactError(false) }} autoFocus/>{contactError && <span className="negative">Enter a whole number from 0 to 500.</span>}</label>}
@@ -448,12 +452,12 @@ export function WorkoutPlayer(props: Props) {
           <div className="primary-actions">
             <button className={'button xl' + (phase === 'rest' ? ' subtle' : ' go')} onClick={event => { event.currentTarget.blur(); primary() }}>
               {phase === 'rest' ? <><SkipForward size={20}/>Skip rest</> :
-                phase === 'ready' || phase === 'work' ? (clock?.deadline ? <><Pause size={20}/>Pause</> : <><Play size={20}/>Resume</>) :
+                phase === 'ready' || phase === 'work' || phase === 'switch' ? (clock?.deadline ? <><Pause size={20}/>Pause</> : <><Play size={20}/>Resume</>) :
                 pending || !timed ? <><Check size={21}/>Log set</> : <><Play size={20} fill="currentColor"/>Start set</>}
-              <kbd>{phase === 'ready' || phase === 'work' ? 'Space' : 'Enter'}</kbd>
+              <kbd>{phase === 'ready' || phase === 'work' || phase === 'switch' ? 'Space' : 'Enter'}</kbd>
             </button>
             {phase === 'rest' && clock && <button className="button subtle" onClick={() => setClock({ ...clock, left: clock.left + 15, duration: clock.duration + 15, deadline: clock.deadline ? clock.deadline + 15000 : undefined })}><Plus size={17}/>15 s</button>}
-            {phase === 'work' && <button className="button subtle" onClick={() => segmentDone(true)}><Check size={17}/>{seg + 1 < plan.length ? 'Next side' : 'Done early'}</button>}
+            {phase === 'work' && <button className="button subtle" onClick={() => segmentDone(true)}><Check size={17}/>{seg + 1 < plan.length ? (byHand ? 'Next hand' : 'Next side') : 'Done early'}</button>}
             {phase === 'idle' && !timed && tempo && ticks.length > 0 && <button className="button subtle" onClick={toggle} aria-pressed={tempoRunning}><Timer size={17}/>{tempoRunning ? 'Stop metronome' : 'Metronome'}<kbd>Space</kbd></button>}
           </div>
         </>}

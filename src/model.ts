@@ -182,7 +182,7 @@ export function programSections(state: State, key: string, module: Module, today
   if (module === 'foam') {
     const ball = level >= 2 && owns(state, ['basketball']) // a real basketball only from Phase 1
     return fit([
-      { id: 'foam', name: 'Left-hand handles', rows: leftHandles },
+      { id: 'foam', name: 'One-hand handles', rows: leftHandles },
       { id: 'foam-right', name: 'Right-hand ladder', rows: rightHandles },
       { id: 'foam-expansion', name: 'Cleared two-hand expansion', rows: expansion },
     ]).map(section => ({ ...section, rows: section.rows.map(row => ball && row.side !== 'left' ? { ...row, load: row.load.replace('Foam ball', 'Basketball') } : row) }))

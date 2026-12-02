@@ -748,7 +748,7 @@ export const motions: Record<string, Motion> = {
   },
   /* ---------- Ball handling ---------- */
   dribbleLow: {
-    caption: 'Pound the ball below the knee · left fingertips',
+    caption: 'Pound the ball below the knee · fingertips',
     ball: dribbleBall([{ release: 1, catch: 0, floor: [34, 0, -28] }]),
     keys: [
       { pose: dribbler([30, 44, -28], { p: [-10, 56, 0], lean: 40 }), d: 0.28, ease: 'out', label: 'Receive' },
@@ -780,7 +780,7 @@ export const motions: Record<string, Motion> = {
     ],
   },
   vDribble: {
-    caption: 'Front-to-back V beside the left hip',
+    caption: 'Front-to-back V beside the hip',
     ball: dribbleBall([{ release: 1, catch: 2, floor: [22, 0, -30] }, { release: 3, catch: 0, floor: [22, 0, -30] }]),
     keys: [
       { pose: dribbler([38, 60, -28]), d: 0.34, ease: 'out', label: 'Front' },
@@ -800,7 +800,7 @@ export const motions: Record<string, Motion> = {
     ],
   },
   gather: {
-    caption: 'Dribble · head fake · pull back to the left hip',
+    caption: 'Dribble · head fake · pull back to the hip',
     ball: dribbleBall([{ release: 1, catch: 2, floor: [32, 0, -28] }, { release: 3, catch: 4, floor: [32, 0, -28] }]),
     keys: [
       { pose: dribbler([28, 62, -28]), d: 0.5, ease: 'out', label: 'Dribble' },
@@ -812,7 +812,7 @@ export const motions: Record<string, Motion> = {
     ],
   },
   pickup: {
-    caption: 'Jab step · pound · gather high into the left pocket',
+    caption: 'Jab step · pound · gather high into the pocket',
     ball: dribbleBall([{ release: 1, catch: 2, floor: [40, 0, -28] }]),
     keys: [
       { pose: dribbler([28, 62, -28]), d: 0.5, hold: 0.2, label: 'Stance' },
@@ -822,7 +822,7 @@ export const motions: Record<string, Motion> = {
     ],
   },
   weave: {
-    caption: 'Kneeling · short left-hand taps in a figure-8', cam: { yaw: 50, tilt: 28 },
+    caption: 'Kneeling · short one-hand taps in a figure-8', cam: { yaw: 50, tilt: 28 },
     ball: (t, ctx) => { const s = ctx.at(t); return [{ kind: 'foam', r: FOAM, p: [s.lh[0] + 2, Math.max(FOAM, s.lh[1] - FOAM - 3), s.lh[2]] }] },
     keys: [0, 1, 2, 3, 4, 5, 6, 7].map(i => {
       const a = (i / 8) * Math.PI * 2
@@ -871,7 +871,7 @@ export const motions: Record<string, Motion> = {
     ],
   },
   toss: {
-    caption: 'Soft toss to the wall · catch with the left hand', wall: 100,
+    caption: 'Soft toss to the wall · soft catch', wall: 100,
     ball: (t, ctx) => {
       const s = ctx.at(t)
       const release = ctx.keyTime(1), caught = ctx.keyTime(3)

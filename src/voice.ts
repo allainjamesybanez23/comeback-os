@@ -26,7 +26,7 @@ export function hush() {
 }
 export function spokenDose(reps: string) {
   return reps
-    .replace(/\s*\/\s*(leg|side|arm|foot)/g, ' per $1')
+    .replace(/\s*\/\s*(leg|side|arm|foot|hand)/g, ' per $1')
     .replace(/(\d)\s*s\b/g, '$1 seconds')
     .replace(/(\d)\s*min\b/g, '$1 minutes')
     .replace(/×/g, 'by')
