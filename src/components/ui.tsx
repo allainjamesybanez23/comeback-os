@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { Activity, AlertTriangle, ArrowUpRight, BicepsFlexed, BookOpen, ChevronRight, Circle, CircleDot, Dumbbell, Footprints, Hand, HeartPulse, History, Move, PersonStanding, Shield, ShieldCheck, Sparkles, Trophy, Waves, X, Zap, type LucideIcon } from 'lucide-react'
 import type { Exercise } from '../data/comebackProgram'
 import { categories, redFlags } from '../data/comebackProgram'
@@ -6,6 +6,9 @@ import { benefitFor, benefitLabel, type BenefitTag } from '../data/benefits'
 import { ExerciseAnimation } from './ExerciseAnimation'
 import { ExerciseProgress } from './Strength'
 import { bestSet, blockedReason, dateLabel, historyFor, type DayLog, type Module, type State } from '../model'
+import { ringTones } from '../tokens'
+
+export { ringTones }
 
 const icons = [Dumbbell, BicepsFlexed, Zap, HeartPulse, Activity, Move, Shield, Footprints, Circle, Hand, AlertTriangle]
 export const moduleIcon: Record<Module, LucideIcon> = { workout: Dumbbell, mobility: Waves, rehab: Hand, foam: Sparkles }
@@ -47,6 +50,48 @@ export function WhyItHelps({ item, compact = false }: { item: Exercise; compact?
 }
 export const prescription = (item: Exercise) => item.sets > 1 ? item.sets + ' × ' + item.reps : item.reps
 
+/* Accessible WAI-ARIA tablist with roving tabindex, Left/Right/Home/End navigation and paired tabpanel IDs. */
+export type TabOption<T extends string> = { id: T; label: ReactNode; className?: string }
+export function useTabIds<T extends string>(active: T) {
+  const base = useId()
+  return {
+    base,
+    tabId: (id: T) => `${base}-tab-${id}`,
+    panelId: `${base}-panel-${active}`,
+    activeTabId: `${base}-tab-${active}`,
+  }
+}
+export function Tabs<T extends string>({ items, value, onChange, label, className = 'module-tabs', ids }: {
+  items: TabOption<T>[]
+  value: T
+  onChange(next: T): void
+  label: string
+  className?: string
+  ids: ReturnType<typeof useTabIds<T>>
+}) {
+  const listRef = useRef<HTMLDivElement>(null)
+  function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    const keys = ['ArrowRight', 'ArrowLeft', 'Home', 'End']
+    if (!keys.includes(event.key)) return
+    event.preventDefault()
+    const index = Math.max(0, items.findIndex(item => item.id === value))
+    const next = event.key === 'Home' ? 0
+      : event.key === 'End' ? items.length - 1
+      : (index + (event.key === 'ArrowRight' ? 1 : -1) + items.length) % items.length
+    onChange(items[next].id)
+    const buttons = listRef.current?.querySelectorAll<HTMLButtonElement>('[role="tab"]')
+    buttons?.[next]?.focus()
+  }
+  return <div ref={listRef} className={className} role="tablist" aria-label={label} onKeyDown={onKeyDown}>
+    {items.map(item => {
+      const selected = item.id === value
+      return <button key={item.id} id={ids.tabId(item.id)} type="button" role="tab" aria-selected={selected}
+        aria-controls={ids.panelId} tabIndex={selected ? 0 : -1} className={item.className}
+        onClick={() => onChange(item.id)}>{item.label}</button>
+    })}
+  </div>
+}
+
 /* A row with a live thumbnail that animates on hover or focus. */
 export function ExerciseRow({ item, open, done, protectedArm = true, code = true }: { item: Exercise; open(): void; done?: number; protectedArm?: boolean; code?: boolean }) {
   const [hover, setHover] = useState(false)
@@ -65,9 +110,13 @@ export function ExerciseRow({ item, open, done, protectedArm = true, code = true
 export function Dialog({ title, children, close, drawer = false, wide = false }: { title: string; children: ReactNode; close(): void; drawer?: boolean; wide?: boolean }) {
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => {
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null
     const dialog = ref.current
     dialog?.showModal()
-    return () => { dialog?.close() }
+    return () => {
+      dialog?.close()
+      if (opener && opener.isConnected) opener.focus()
+    }
   }, [])
   return <dialog ref={ref} className={(drawer ? 'drawer' : 'modal') + (wide ? ' wide' : '')} onCancel={event => { event.preventDefault(); close() }} onClick={event => { if (event.target === event.currentTarget) close() }}>
     <div className="dialog-inner">
@@ -97,11 +146,21 @@ export function Readiness({ pain, setPain, phase, openFlags, compact = false }: 
   </section>
 }
 
-export function Rings({ values, size = 132, stroke = 11 }: { values: { value: number; goal: number; tone: string; label: string }[]; size?: number; stroke?: number }) {
+export function ringValues(rings: Record<Module, number>) {
+  return [
+    { value: rings.workout, goal: 7, tone: ringTones.workout, label: 'Workouts' },
+    { value: rings.rehab, goal: 7, tone: ringTones.rehab, label: 'Forearm rehab' },
+    { value: rings.mobility, goal: 7, tone: ringTones.mobility, label: 'Stretching' },
+    { value: rings.foam, goal: 7, tone: ringTones.foam, label: 'Ball handling' },
+  ]
+}
+
+export function Rings({ values, size = 136, stroke = 9.5 }: { values: { value: number; goal: number; tone: string; label: string }[]; size?: number; stroke?: number }) {
   const c = size / 2
+  const gap = values.length > 3 ? 3 : 4
   return <svg className="rings" width={size} height={size} viewBox={`0 0 ${size} ${size}`} role="img" aria-label={values.map(v => `${v.label} ${v.value} of ${v.goal}`).join(', ')}>
     {values.map((ring, i) => {
-      const r = c - stroke / 2 - i * (stroke + 4)
+      const r = c - stroke / 2 - i * (stroke + gap)
       const length = 2 * Math.PI * r
       const fraction = Math.min(1, ring.value / ring.goal)
       return <g key={ring.label} transform={`rotate(-90 ${c} ${c})`}>
@@ -111,8 +170,6 @@ export function Rings({ values, size = 132, stroke = 11 }: { values: { value: nu
     })}
   </svg>
 }
-/* Session colors, validated as a categorical set on the dark surface (lightness band, chroma, colorblind separation, contrast). */
-export const ringTones = { workout: '#D95926', mobility: '#199E70', rehab: '#3987E5', foam: '#C98500' }
 
 export function ExerciseDetail({ exercise, phase, level, log, state, close, today }: { exercise: Exercise; phase: number; level: number; log: DayLog; state: State; close(): void; today: string }) {
   const reason = blockedReason(exercise, log, level)

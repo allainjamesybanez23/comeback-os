@@ -4,7 +4,7 @@ import { days, mindset, phases, progression, quotes, type Exercise } from '../da
 import { clearanceEarliest, dateLabel, dayFor, dayIndex, distance, formatDuration, monday, moduleLabel, plusDays, programSections, queueFor, sessionDone, sessionMinutes, sessionStats, startDate, statsFor, weekFor, weekRings, type Module, type State } from '../model'
 import { badges, foundationDay, nextBadge, unlocked } from '../achievements'
 import { ExerciseAnimation } from './ExerciseAnimation'
-import { Court, FaithIcon, Readiness, Rings, moduleBlurb, moduleIcon, ringTones } from './ui'
+import { Court, FaithIcon, Readiness, Rings, moduleBlurb, moduleIcon, ringTones, ringValues } from './ui'
 
 type Props = {
   state: State; today: string; phase: number
@@ -142,15 +142,12 @@ export function Today({ state, today, phase, start, preview, showDetail, setPain
         <section className="panel rings-card">
           <div className="card-heading"><Target size={18}/><h2>Weekly goals</h2><button className="quiet small" onClick={openProgress}>Progress <ChevronRight size={14}/></button></div>
           <div className="rings-body">
-            <Rings values={[
-              { value: rings.workout, goal: 7, tone: ringTones.workout, label: 'Workouts' },
-              { value: rings.rehab, goal: 7, tone: ringTones.rehab, label: 'Rehab' },
-              { value: rings.mobility, goal: 7, tone: ringTones.mobility, label: 'Stretching' },
-            ]}/>
+            <Rings values={ringValues(rings)}/>
             <ul className="ring-legend">
               <li><i style={{ background: ringTones.workout }}/><span>Workouts</span><b className="mono">{rings.workout}/7</b></li>
               <li><i style={{ background: ringTones.rehab }}/><span>Forearm rehab</span><b className="mono">{rings.rehab}/7</b></li>
               <li><i style={{ background: ringTones.mobility }}/><span>Stretching</span><b className="mono">{rings.mobility}/7</b></li>
+              <li><i style={{ background: ringTones.foam }}/><span>Ball handling</span><b className="mono">{rings.foam}/7</b></li>
             </ul>
           </div>
         </section>

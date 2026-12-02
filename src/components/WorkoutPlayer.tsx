@@ -7,7 +7,8 @@ import { armAudio, chime, tempoTicks } from '../audio'
 import { hush, speak, spokenDose } from '../voice'
 import { badges, unlocked } from '../achievements'
 import { ExerciseAnimation } from './ExerciseAnimation'
-import { CategoryPill, Dialog, Readiness, Rings, WhyItHelps, formatClock, moduleIcon, ringTones } from './ui'
+import { CategoryPill, Dialog, Readiness, Rings, WhyItHelps, formatClock, moduleIcon, ringTones, ringValues } from './ui'
+import { playerRingTones } from '../tokens'
 
 type Phase = 'idle' | 'ready' | 'work' | 'switch' | 'rest' | 'finish'
 type Clock = { left: number; duration: number; deadline?: number }
@@ -306,17 +307,18 @@ export function WorkoutPlayer(props: Props) {
     setExitOpen(true)
   }
 
+  const runKey = useRef<(key: string) => void>(() => undefined)
+  runKey.current = (key: string) => {
+    if (document.querySelector('dialog[open]')) return
+    if (key === ' ') toggle()
+    if (key === 'enter') primary()
+    if (key === 'm') { armAudio(); props.onSetting('audio') }
+    if (key === 'v') props.onSetting('voice')
+    if (key === 'arrowleft') moveExercise(-1)
+    if (key === 'arrowright') moveExercise(1)
+    if (key === 'escape') exit()
+  }
   useEffect(() => {
-    function runKey(key: string) {
-      if (document.querySelector('dialog[open]')) return
-      if (key === ' ') toggle()
-      if (key === 'enter') primary()
-      if (key === 'm') { armAudio(); props.onSetting('audio') }
-      if (key === 'v') props.onSetting('voice')
-      if (key === 'arrowleft') moveExercise(-1)
-      if (key === 'arrowright') moveExercise(1)
-      if (key === 'escape') exit()
-    }
     function keydown(event: KeyboardEvent) {
       if (event.repeat || event.ctrlKey || event.altKey || event.metaKey || document.querySelector('dialog[open]')) return
       const target = event.target as HTMLElement | null
@@ -325,12 +327,13 @@ export function WorkoutPlayer(props: Props) {
       if ((key === ' ' || key === 'enter') && target?.closest('button, a')) return
       if (![' ', 'enter', 'arrowleft', 'arrowright', 'm', 'v', 'escape'].includes(key)) return
       event.preventDefault()
-      runKey(key)
+      runKey.current(key)
     }
+    const onRemoteKey = (key: string) => runKey.current(key)
     window.addEventListener('keydown', keydown)
-    const off = window.desktop?.onWorkoutKey(runKey)
+    const off = window.desktop?.onWorkoutKey(onRemoteKey)
     return () => { window.removeEventListener('keydown', keydown); off?.() }
-  })
+  }, [])
 
   const done = queue.filter(entry => log.sets?.[entry.id]).length
   const ModuleIcon = moduleIcon[module]
@@ -380,7 +383,7 @@ export function WorkoutPlayer(props: Props) {
   const circuit = item.id.startsWith('circuit-')
   const cues = item.cue.split(/(?<=\.)\s+/).filter(Boolean)
   const upcomingSteps = queue.filter((entry, i) => i > index && !log.sets?.[entry.id]).slice(0, 4)
-  const ringTone = phase === 'rest' ? '#8CA9F5' : phase === 'ready' ? '#F4F6F9' : '#FF5A3C'
+  const ringTone = phase === 'rest' ? playerRingTones.rest : phase === 'ready' ? playerRingTones.ready : playerRingTones.work
   const urgent = Boolean(clock?.deadline && clock.left <= 3)
   const restNext = phase === 'rest'
   const byHand = /\/\s*hand\b/.test(item.reps)
@@ -426,7 +429,7 @@ export function WorkoutPlayer(props: Props) {
           <div className="big-display">
             {phase === 'ready' && clock ? <TimerRing fraction={clock.left / clock.duration} tone={ringTone} urgent>
               <span className="ring-label">Get ready</span><strong className="ring-count mono">{clock.left}</strong>
-            </TimerRing> : phase === 'switch' && clock ? <TimerRing fraction={clock.left / clock.duration} tone="#8CA9F5" urgent>
+            </TimerRing> : phase === 'switch' && clock ? <TimerRing fraction={clock.left / clock.duration} tone={playerRingTones.switch} urgent>
               <span className="ring-label">{byHand ? 'Switch hands' : 'Switch sides'}</span><strong className="ring-count mono">{clock.left}</strong><span className="ring-label">{plan[seg + 1]?.label}</span>
             </TimerRing> : phase === 'work' && clock ? <TimerRing fraction={clock.left / clock.duration} tone={ringTone} urgent={urgent}>
               <span className="ring-label">{clock.deadline ? plan[seg]?.label ?? 'Work' : 'Paused'}</span><strong className="ring-time mono">{formatClock(clock.left)}</strong>
@@ -508,12 +511,8 @@ function Finish(props: Props & { startedBadges: string[]; elapsed: number; queue
     </dl>
     <div className="finish-row">
       <div className="finish-rings">
-        <Rings size={112} stroke={10} values={[
-          { value: rings.workout, goal: 7, tone: ringTones.workout, label: 'Workouts' },
-          { value: rings.rehab, goal: 7, tone: ringTones.rehab, label: 'Rehab' },
-          { value: rings.mobility, goal: 7, tone: ringTones.mobility, label: 'Stretching' },
-        ]}/>
-        <ul><li><i style={{ background: ringTones.workout }}/>Workouts <b className="mono">{rings.workout}/7</b></li><li><i style={{ background: ringTones.rehab }}/>Rehab <b className="mono">{rings.rehab}/7</b></li><li><i style={{ background: ringTones.mobility }}/>Stretching <b className="mono">{rings.mobility}/7</b></li></ul>
+        <Rings size={124} stroke={9} values={ringValues(rings)}/>
+        <ul><li><i style={{ background: ringTones.workout }}/>Workouts <b className="mono">{rings.workout}/7</b></li><li><i style={{ background: ringTones.rehab }}/>Rehab <b className="mono">{rings.rehab}/7</b></li><li><i style={{ background: ringTones.mobility }}/>Stretching <b className="mono">{rings.mobility}/7</b></li><li><i style={{ background: ringTones.foam }}/>Ball handling <b className="mono">{rings.foam}/7</b></li></ul>
       </div>
       {fresh.length > 0 && <div className="new-badges"><p className="eyebrow">Badge unlocked</p>{fresh.map(badge => { const Icon = badge.icon; return <div key={badge.id} className="badge-pop"><span><Icon size={22}/></span><div><strong>{badge.name}</strong><small>{badge.detail}</small></div></div> })}</div>}
     </div>

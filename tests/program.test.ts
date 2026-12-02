@@ -255,9 +255,12 @@ test('old saved data migrates to version 2 and weeks repeat after Week 8', () =>
   assert.equal(calendarWeek('2026-11-01'), 1)
 })
 
-test('the desktop app accepts every reminder target', () => {
-  const allowed = /const targets = \[([^\]]*)\]/.exec(readFileSync(new URL('../electron/main.cjs', import.meta.url), 'utf8'))![1]
+test('the desktop app accepts every reminder target and workout hotkey', () => {
+  const mainSource = readFileSync(new URL('../electron/main.cjs', import.meta.url), 'utf8')
+  const allowed = /const targets = \[([^\]]*)\]/.exec(mainSource)![1]
   for (const reminder of defaultReminders) assert.match(allowed, new RegExp(`'${reminder.target}'`), reminder.target)
+  const hotkeys = /const accelerators = \{([^}]*)\}/.exec(mainSource)![1]
+  for (const key of [' ', 'enter', 'arrowleft', 'arrowright', 'm', 'v']) assert.match(hotkeys, new RegExp(`'${key}'`), key)
 })
 
 test('every new exercise has a family, gate, side, range and equipment list', () => {

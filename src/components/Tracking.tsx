@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Activity, CalendarDays, Check, ChevronLeft, ChevronRight, Flame, Footprints, HeartPulse, Scale, ShieldCheck } from 'lucide-react'
-import { dateLabel, distance, formatDuration, monday, moduleLabel, moduleOrder, plusDays, recoveryReasons, startDate, statsFor, weightTrend, type Benchmark, type Check as CheckIn, type Module, type State, type Status } from '../model'
+import { dateLabel, distance, formatDuration, monday, moduleLabel, moduleOrder, plusDays, recoveryReasons, sessionDone, startDate, statsFor, weightTrend, type Benchmark, type Check as CheckIn, type Module, type State, type Status } from '../model'
 import type { Update } from '../store'
 import { Dialog, Empty } from './ui'
 
@@ -30,6 +30,8 @@ export function Calendar({ state, update, today, stats = true }: TrackerProps & 
   const [status, setStatus] = useState<Status | ''>('')
   const [reason, setReason] = useState('')
   const [rehab, setRehab] = useState(false)
+  const [mobility, setMobility] = useState(false)
+  const [foam, setFoam] = useState(false)
   const [contacts, setContacts] = useState('')
   const [minutes, setMinutes] = useState<Record<Module, string>>({ workout: '', mobility: '', rehab: '', foam: '' })
   const [loadedMinutes, setLoadedMinutes] = useState<Record<Module, string>>({ workout: '', mobility: '', rehab: '', foam: '' })
@@ -52,7 +54,9 @@ export function Calendar({ state, update, today, stats = true }: TrackerProps & 
     setSelected(key)
     setStatus(log?.status ?? '')
     setReason(log?.reason ?? '')
-    setRehab(log?.rehab ?? false)
+    setRehab(sessionDone(log, 'rehab'))
+    setMobility(sessionDone(log, 'mobility'))
+    setFoam(sessionDone(log, 'foam'))
     setContacts(log?.contacts === undefined ? '' : String(log.contacts))
     const loaded = Object.fromEntries(moduleOrder.map(m => [m, log?.time?.[m] ? String(Math.round(log.time[m]! / 60)) : ''])) as Record<Module, string>
     setMinutes(loaded)
@@ -72,7 +76,11 @@ export function Calendar({ state, update, today, stats = true }: TrackerProps & 
         ...before.logs[selected], status: status || undefined, reason: status === 'skipped' ? reason || undefined : undefined,
         rehab, contacts: contacts === '' ? undefined : Number(contacts), time,
         // Unlogging here also clears the finished-session flags, so rings, review and badges agree with the calendar.
-        done: { ...before.logs[selected]?.done, ...(status === 'full' || status === 'recovery' ? {} : { workout: false }), ...(rehab ? {} : { rehab: false }) },
+        done: {
+          ...before.logs[selected]?.done,
+          ...(status === 'full' || status === 'recovery' ? {} : { workout: false }),
+          rehab, mobility, foam,
+        },
       } } }
     })
     setSelected('')
@@ -80,7 +88,8 @@ export function Calendar({ state, update, today, stats = true }: TrackerProps & 
   function cell(key: string, valid: boolean, annual: boolean) {
     if (!valid) return <div key={key} className="calendar-blank" aria-hidden="true"/>
     const log = state.logs[key]
-    const status = log?.status ?? (log?.rehab ? 'recovery' : '')
+    const anyDone = Boolean(log?.rehab || log?.done?.rehab || log?.done?.mobility || log?.done?.foam)
+    const status = log?.status ?? (anyDone ? 'recovery' : '')
     const label = status ? statusLabels[status] : 'No day status'
     return <button key={key} type="button" className={`calendar-cell ${status} ${key === today ? 'today' : ''}`}
       disabled={key > today} title={dateLabel(key,short) + ' · ' + label} aria-label={dateLabel(key,{dateStyle:'full'}) + ': ' + label} onClick={() => select(key)}>
@@ -109,6 +118,8 @@ export function Calendar({ state, update, today, stats = true }: TrackerProps & 
         {status === 'skipped' && <label className="field">Skip reason<select value={reason} onChange={e => setReason(e.target.value)}><option value="">Optional</option>{reasons.map(item => <option key={item}>{item}</option>)}</select></label>}
         <label className="field">Extra plyo foot contacts<input type="number" min="0" max="9999" step="1" value={contacts} onChange={e => setContacts(e.target.value)}/></label>
         <label className="checkbox"><input type="checkbox" checked={rehab} onChange={e => setRehab(e.target.checked)}/> Forearm rehab completed</label>
+        <label className="checkbox"><input type="checkbox" checked={mobility} onChange={e => setMobility(e.target.checked)}/> Stretching completed</label>
+        <label className="checkbox"><input type="checkbox" checked={foam} onChange={e => setFoam(e.target.checked)}/> Ball handling completed</label>
         <fieldset className="minutes-fieldset"><legend>Session time (minutes)</legend>
           {moduleOrder.map(m => <label className="field" key={m}>{moduleLabel[m]}<span className="unit-input"><input type="number" min="0" max="600" step="1" value={minutes[m]} onChange={e => setMinutes(value => ({ ...value, [m]: e.target.value }))}/><span>min</span></span></label>)}
         </fieldset>

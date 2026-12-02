@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import type { CloseUp } from './motions'
+import { rigTokens } from '../tokens'
 
 /* Close-up diagrams for small joints: the forearm rehab moves and toe yoga.
    Each kind is a timeline of small value vectors with labels, drawn in a 240 × 180 view. */
@@ -74,7 +75,11 @@ export function sampleCloseUp(kind: CloseUp, time: number) {
   return { v: keys[0].v, label }
 }
 
-const C = { fig: '#E6EDF9', figDim: '#9FB1CF', skin2: '#C9D6EC', line: '#5A7D9A', surface: '#16233A', band: '#7FA0FF', ball: '#CDE05A', accent: '#8CA9F5', muted: '#4A6B82' }
+const C = {
+  fig: rigTokens.closeUpFig, figDim: rigTokens.closeUpDim, skin2: rigTokens.closeUpSkin2,
+  line: rigTokens.pillowStroke, surface: rigTokens.boxFill, band: rigTokens.band,
+  ball: rigTokens.tennisBall, ballSeam: rigTokens.tennisSeam, accent: rigTokens.db, muted: rigTokens.floorLine,
+}
 const rad = Math.PI / 180
 const pt = (x: number, y: number, a: number, l: number): [number, number] => [x + Math.cos(a * rad) * l, y + Math.sin(a * rad) * l]
 
@@ -159,7 +164,7 @@ export function CloseUpSvg({ kind, time, title }: { kind: CloseUp; time: number;
       <rect x="22" y="96" width="78" height="24" rx="12" fill={C.fig}/>
       <rect x="86" y="86" width="34" height="40" rx="12" fill={C.fig}/>
       <ellipse cx="136" cy="104" rx={22 - 2.2 * c} ry={22 + 1.4 * c} fill={C.ball}/>
-      <path d="M120 92c10 8 22 8 32 0M120 116c10-8 22-8 32 0" stroke="#9CB33A" strokeWidth="2" fill="none"/>
+      <path d="M120 92c10 8 22 8 32 0M120 116c10-8 22-8 32 0" stroke={C.ballSeam} strokeWidth="2" fill="none"/>
       {finger(118, 90, true)}
       {finger(120, 84, false)}
       <path d={`M110 122 Q ${130 - 4 * c} ${132 - 8 * c} ${146 - 6 * c} ${122 - 8 * c}`} stroke={C.fig} strokeWidth="10" strokeLinecap="round" fill="none"/>

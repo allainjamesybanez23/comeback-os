@@ -15,7 +15,7 @@ function message(reminder: Reminder, state: State, today: string) {
     workout: `${plan.title} is on today. Warm up, then attack the main work.`,
     rehab: 'A few calm minutes for your forearm. Every rep moves the comeback forward.',
     mobility: 'Ten minutes of stretching keeps hips and ankles ready to jump.',
-    foam: 'Silent left-hand handles. Make the off hand a weapon.',
+    foam: 'Each-hand foam-ball handles. Sharpen both hands in your two-meter space.',
     checkin: 'Log sleep, weight and how the forearm feels this morning.',
     bed: 'Screens down soon. Sleep is when the muscle and bone repair happens.',
   }

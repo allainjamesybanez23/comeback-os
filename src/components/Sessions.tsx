@@ -1,7 +1,7 @@
 import { ArrowRight, Check, ChevronLeft, ChevronRight, Clock3, Layers, ListOrdered, Pencil, Play, Repeat } from 'lucide-react'
 import { days, type Exercise, type Section } from '../data/comebackProgram'
 import { activePhase, dateLabel, dayFor, editKey, formatDuration, moduleLabel, moduleOrder, plusDays, programSections, sessionDone, sessionMinutes, sessionStats, weekFor, type DayLog, type Module, type State } from '../model'
-import { ExerciseRow, moduleBlurb, moduleIcon } from './ui'
+import { ExerciseRow, Tabs, moduleBlurb, moduleIcon, useTabIds } from './ui'
 
 type Props = {
   state: State; today: string; phase: number
@@ -44,11 +44,13 @@ export function Sessions({ state, today, phase, module, date, setModule, setDate
   const hold = (state.logs[today]?.pain ?? 0) >= 3
   const edited = module === 'workout' && state.edits[editKey(weekFor(state, date), dayFor(state, date), Math.min(activePhase(state, today), activePhase(state, date)))]
   const Icon = moduleIcon[module]
+  const tabIds = useTabIds(module)
   return <div className="sessions">
     <div className="sessions-bar">
-      <div className="module-tabs" role="tablist" aria-label="Session type">
-        {moduleOrder.map(m => { const TabIcon = moduleIcon[m]; return <button key={m} role="tab" aria-selected={module === m} className={'tone-' + m} onClick={() => setModule(m)}><TabIcon size={17}/>{moduleLabel[m]}{sessionDone(log, m) && <Check size={14} className="tab-check"/>}</button> })}
-      </div>
+      <Tabs ids={tabIds} label="Session type" value={module} onChange={setModule} items={moduleOrder.map(m => {
+        const TabIcon = moduleIcon[m]
+        return { id: m, className: 'tone-' + m, label: <><TabIcon size={17}/>{moduleLabel[m]}{sessionDone(log, m) && <Check size={14} className="tab-check"/>}</> }
+      })}/>
       <div className="date-nav">
         <button className="icon-btn" aria-label="Previous day" onClick={() => setDate(plusDays(date, -1))}><ChevronLeft size={18}/></button>
         <span className="date-label"><strong>{isToday ? 'Today' : dateLabel(date, { weekday: 'long' })}</strong><small>{dateLabel(date, { month: 'short', day: 'numeric' })}</small></span>
@@ -57,6 +59,7 @@ export function Sessions({ state, today, phase, module, date, setModule, setDate
       </div>
     </div>
 
+    <div id={tabIds.panelId} role="tabpanel" aria-labelledby={tabIds.activeTabId} className="sessions">
     <section className={'session-lead tone-' + module}>
       <span className="session-icon big"><Icon size={26}/></span>
       <div className="session-lead-copy">
@@ -88,6 +91,7 @@ export function Sessions({ state, today, phase, module, date, setModule, setDate
           {group.items.map(item => <ExerciseRow key={item.id} item={{ ...item, sets: group.rounds }} open={() => showDetail(item)} protectedArm={phase === 0} code={false}/>)}
         </div>)}</div>
     </section>)}
+    </div>
   </div>
 }
 function sectionHint(section: Section) {

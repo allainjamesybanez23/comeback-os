@@ -4,7 +4,7 @@ import { categories, circuitDoses, days, optionalEquipment, phases, progression,
 import { library } from '../data/library'
 import { activePhase, programSections, sessionMinutes, clearanceEarliest, dateLabel, dayFor, editKey, eligiblePhase, gateLevel, gateRank, monday, owns, plusDays, prescribed, scheduleConflicts, startDate, weekFor, type State } from '../model'
 import type { Update } from '../store'
-import { CategoryPill, Dialog, Empty } from './ui'
+import { CategoryPill, Dialog, Empty, Tabs, useTabIds } from './ui'
 
 type Props = { state: State; update: Update; today: string }
 type Editor = { mode: 'new' | 'edit' | 'swap'; item: Exercise }
@@ -74,12 +74,14 @@ export function Program({ state, update, today, navigate }: Props & { navigate(d
   }
   const currentWarnings = scheduleConflicts(state,plusDays(start,3)).filter(([a,b]) => weekDays.includes(a) && weekDays.includes(b))
   const rowName = (date: string) => dateLabel(date,{weekday:'short',month:'short',day:'numeric'})
+  const tabIds = useTabIds(tab)
   return <div className="page-content">
-    <div className="view-tabs" aria-label="Program sections">
-      <button onClick={() => setTab('schedule')} aria-pressed={tab === 'schedule'}>Schedule</button>
-      <button onClick={() => setTab('editor')} aria-pressed={tab === 'editor'}>Exercise editor</button>
-      <button onClick={() => setTab('progression')} aria-pressed={tab === 'progression'}>Weeks &amp; phases</button>
-    </div>
+    <Tabs ids={tabIds} className="view-tabs" label="Program sections" value={tab} onChange={setTab} items={[
+      { id: 'schedule', label: 'Schedule' },
+      { id: 'editor', label: 'Exercise editor' },
+      { id: 'progression', label: 'Weeks & phases' },
+    ]}/>
+    <div id={tabIds.panelId} role="tabpanel" aria-labelledby={tabIds.activeTabId} className="page-content">
     {tab === 'schedule' && <section className="panel">
       <div className="panel-header"><div><h2>Weekly split</h2><p>{rowName(start)} – {rowName(plusDays(start,6))}</p></div><div className="compact-actions"><button className="button subtle" onClick={() => setStart(plusDays(start,-7))}>Previous</button><button className="button subtle" onClick={() => setStart(plusDays(start,7))}>Next</button></div></div>
       {currentWarnings.length > 0 && <div className="notice schedule-notice"><AlertTriangle size={18}/><div><strong>48-hour recovery rule</strong><br/>{currentWarnings.map(([a,b]) => `${rowName(a)} and ${rowName(b)}`).join(' · ')} have consecutive hard leg sessions.</div></div>}
@@ -179,6 +181,7 @@ export function Program({ state, update, today, navigate }: Props & { navigate(d
         <div className="equipment-list">{optionalEquipment.map(item => <label key={item} className="checkbox"><input type="checkbox" checked={(state.equipment ?? []).includes(item)} onChange={e => update(before => ({ ...before, equipment: e.target.checked ? [...(before.equipment ?? []), item] : (before.equipment ?? []).filter(owned => owned !== item) }))}/>{{ 'rice bucket': 'Rice bucket', 'hand gripper': 'Hand gripper', 'wrist roller': 'DIY wrist roller (stick, rope, water bottle)', basketball: 'Real basketball', putty: 'Therapy putty' }[item]}</label>)}</div>
       </section>
     </div>}
+    </div>
   </div>
 }
 

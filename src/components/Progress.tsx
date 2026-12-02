@@ -5,7 +5,7 @@ import type { Update } from '../store'
 import { badges, progressTotals, unlocked } from '../achievements'
 import { Calendar } from './Tracking'
 import { StrengthPanel } from './Strength'
-import { Empty, Rings, moduleIcon, ringTones } from './ui'
+import { Empty, Rings, moduleIcon, ringTones, ringValues } from './ui'
 
 export function Progress({ state, update, today, openReview }: { state: State; update: Update; today: string; openReview(start: string): void }) {
   const rings = weekRings(state, today)
@@ -16,20 +16,16 @@ export function Progress({ state, update, today, openReview }: { state: State; u
   return <div className="progress-page">
     <div className="progress-top">
       <section className="panel rings-hero">
-        <Rings size={176} stroke={15} values={[
-          { value: rings.workout, goal: 7, tone: ringTones.workout, label: 'Workouts' },
-          { value: rings.rehab, goal: 7, tone: ringTones.rehab, label: 'Rehab' },
-          { value: rings.mobility, goal: 7, tone: ringTones.mobility, label: 'Stretching' },
-        ]}/>
+        <Rings size={176} stroke={12.5} values={ringValues(rings)}/>
         <div>
           <p className="eyebrow">This week</p>
-          <h2>{rings.workout + rings.rehab + rings.mobility} of 21 sessions</h2>
+          <h2>{rings.workout + rings.rehab + rings.mobility + rings.foam} of 28 sessions</h2>
           <button className="button subtle review-btn" onClick={() => openReview(monday(today))}>Week in review</button>
           <ul className="ring-legend big">
             <li><i style={{ background: ringTones.workout }}/><span>Workouts</span><b className="mono">{rings.workout}/7</b></li>
             <li><i style={{ background: ringTones.rehab }}/><span>Forearm rehab</span><b className="mono">{rings.rehab}/7</b></li>
             <li><i style={{ background: ringTones.mobility }}/><span>Stretching</span><b className="mono">{rings.mobility}/7</b></li>
-            <li><i style={{ background: ringTones.foam }}/><span>Ball handling</span><b className="mono">{rings.foam}</b></li>
+            <li><i style={{ background: ringTones.foam }}/><span>Ball handling</span><b className="mono">{rings.foam}/7</b></li>
           </ul>
         </div>
       </section>

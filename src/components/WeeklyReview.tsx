@@ -2,7 +2,7 @@ import { ArrowDownRight, ArrowUpRight, ChevronLeft, ChevronRight, HeartPulse, Li
 import { progression } from '../data/comebackProgram'
 import { bestSet, calendarWeek, dateLabel, formatDuration, historyFor, moduleLabel, moduleOrder, plusDays, sessionDone, statsFor, trainedExercises, weekTotals, type Module, type SetLog, type State } from '../model'
 import { library } from '../data/library'
-import { Dialog, Rings, moduleIcon, ringTones } from './ui'
+import { Dialog, Rings, moduleIcon, ringTones, ringValues } from './ui'
 
 type PR = { name: string; set: SetLog; previous?: SetLog }
 const better = (a: SetLog, b?: SetLog) => !b || (a.kg ?? 0) > (b.kg ?? 0) || ((a.kg ?? 0) === (b.kg ?? 0) && (a.reps ?? 0) > (b.reps ?? 0))
@@ -55,11 +55,7 @@ export function WeeklyReview({ state, today, start, setStart, close }: { state: 
       <button className="icon-btn" aria-label="Next week" disabled={plusDays(start, 7) > today} onClick={() => setStart(plusDays(start, 7))}><ChevronRight size={18}/></button>
     </div>
     <div className="review-top">
-      <Rings size={124} stroke={11} values={[
-        { value: r.counts.workout, goal: 7, tone: ringTones.workout, label: 'Workouts' },
-        { value: r.counts.rehab, goal: 7, tone: ringTones.rehab, label: 'Rehab' },
-        { value: r.counts.mobility, goal: 7, tone: ringTones.mobility, label: 'Stretching' },
-      ]}/>
+      <Rings size={132} stroke={9.5} values={ringValues(r.counts)}/>
       <ul className="review-sessions">{moduleOrder.map(m => { const Icon = moduleIcon[m]; return <li key={m}><i style={{ background: ringTones[m] }}/><Icon size={15}/><span>{moduleLabel[m]}</span><b className="mono">{r.counts[m]}/7</b></li> })}</ul>
     </div>
     <dl className="review-stats">
