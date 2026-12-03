@@ -52,7 +52,11 @@ else {
   app.on('before-quit', () => { quitting = true })
   app.whenReady().then(() => {
     session.defaultSession.setPermissionRequestHandler((_contents, _permission, answer) => answer(false))
-    session.defaultSession.webRequest.onBeforeRequest({ urls: ['http://*/*', 'https://*/*', 'ws://*/*', 'wss://*/*'] }, (_details, answer) => answer({ cancel: true }))
+    session.defaultSession.webRequest.onBeforeRequest({ urls: ['http://*/*', 'https://*/*', 'ws://*/*', 'wss://*/*'] }, (details, answer) => {
+      // Allow only GitHub Gist API requests for optional user-configured private sync.
+      const allow = details.url.startsWith('https://api.github.com/gists') || details.url.startsWith('https://gist.githubusercontent.com/')
+      answer({ cancel: !allow })
+    })
     ipcMain.on('workout:wake', (event, enabled) => {
       if (event.sender !== window?.webContents || event.senderFrame?.url !== appUrl || typeof enabled !== 'boolean') return
       if (enabled && wakeLock === undefined) wakeLock = powerSaveBlocker.start('prevent-display-sleep')

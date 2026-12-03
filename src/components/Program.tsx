@@ -98,7 +98,7 @@ export function Program({ state, update, today, navigate }: Props & { navigate(d
         <p>Swap {rowName(change)} with another upcoming date. Completed and partial logs stay on their original dates.</p>
         <form className="form-grid" onSubmit={swap}>
           <label className="field">Swap with<input type="date" required min={today} value={target} onChange={e => {setTarget(e.target.value);setShowWarnings(false)}}/></label>
-          {target === change && <p className="negative">Choose a different date.</p>}
+          {target === change && <p className="negative" role="alert">Choose a different date.</p>}
           {conflictKeys.length > 0 && <div className="alert"><AlertTriangle size={18}/><div><strong>Less than 48 hours between hard leg days</strong><br/>{conflictKeys.map(([a,b]) => rowName(a) + ' / ' + rowName(b)).join(' · ')}</div></div>}
           <button className="button" type="submit" disabled={!target || target === change || target < today}><ArrowLeftRight size={17}/>{showWarnings ? 'Confirm swap with warning' : 'Swap scheduled days'}</button>
         </form>
@@ -133,7 +133,7 @@ export function Program({ state, update, today, navigate }: Props & { navigate(d
       })}
       {changed && <div className="panel-footer"><button className="button subtle" onClick={reset}>Reset to program defaults</button></div>}
       {editor && <ExerciseForm key={editor.item.id + editor.mode} editor={editor} state={state} level={level} save={saveItem} close={() => setEditor(undefined)}/>}
-      {remove && <Dialog title="Remove exercise?" close={() => setRemove(undefined)}><p>Remove {remove.name} from this week’s session plan.</p><button className="button" onClick={() => { write(items.filter(item => item.id !== remove.id));setRemove(undefined) }}>Remove exercise</button></Dialog>}
+      {remove && <Dialog title="Remove exercise?" close={() => setRemove(undefined)}><p>Remove {remove.name} from this week’s session plan.</p><div className="dialog-actions"><button className="button danger" onClick={() => { write(items.filter(item => item.id !== remove.id));setRemove(undefined) }}>Remove exercise</button><button className="button ghost" onClick={() => setRemove(undefined)}>Cancel</button></div></Dialog>}
     </section>}
     {tab === 'progression' && <div className="page-content">
       <section className="panel padded">
@@ -174,7 +174,7 @@ export function Program({ state, update, today, navigate }: Props & { navigate(d
           {i === 0 ? <p>17 kg dumbbell in the left hand only. No pull-ups, hangs, floor push-ups, or hand planks.</p> : item.rows.map(row => <p key={row.id}>{row.name} <span className="mono muted">{row.sets > 1 ? row.sets + ' × ' : ''}{row.reps}</span> · {row.load}</p>)}
           {i === phase+1 && i <= eligible && <button className="button subtle" onClick={() => setAdvance(i)}>Advance to Phase {i}</button>}
         </details>)}</div>
-        {advance > 0 && <Dialog title="Advance the active phase" close={() => setAdvance(0)}><p>Confirm you have been pain-free for a full week and the next phase is within your surgeon’s instructions.</p><button className="button" onClick={() => { if (advance <= eligible) update(before => ({ ...before, phase:advance }));setAdvance(0) }}>Confirm progression</button></Dialog>}
+        {advance > 0 && <Dialog title="Advance the active phase" close={() => setAdvance(0)}><p>Confirm you have been pain-free for a full week and the next phase is within your surgeon’s instructions.</p><div className="dialog-actions"><button className="button" onClick={() => { if (advance <= eligible) update(before => ({ ...before, phase:advance }));setAdvance(0) }}>Confirm progression</button><button className="button ghost" onClick={() => setAdvance(0)}>Cancel</button></div></Dialog>}
       </section>
       <section className="panel padded">
         <div className="section-header"><div><h2>Your equipment</h2><p>Base kit: 17 kg dumbbell, bands, bench, wall, foam ball, tennis ball and towel. Tick the extras you own. Exercises that need gear you don’t have stay hidden.</p></div><Package size={22}/></div>
@@ -207,10 +207,10 @@ function ExerciseForm({ editor, save, close, state, level }: { editor: Editor; s
       </> : <>
         <label className="field wide">Name<input value={draft.name} maxLength={90} required onChange={e => set('name',e.target.value)}/></label>
         <label className="field">Category<select value={draft.category} onChange={e => set('category',e.target.value as Category)}>{categories.slice(0,-1).map(item => <option key={item}>{item}</option>)}</select></label>
-        <label className="field">Block<input value={draft.block} maxLength={3} pattern="[A-Za-z][0-9]{0,2}" placeholder="A1" onChange={e => set('block',e.target.value)}/></label>
+        <label className="field">Block<input value={draft.block} maxLength={3} pattern="[A-Za-z][0-9]{0,2}" placeholder="A1" onChange={e => set('block',e.target.value)}/><small>Letter + optional number, e.g. A1, B2</small></label>
         <label className="field">Sets<input type="number" min="1" max="30" required value={draft.sets || ''} onChange={e => set('sets',Number(e.target.value))}/></label>
         <label className="field">Reps / dose<input value={draft.reps} maxLength={40} required onChange={e => set('reps',e.target.value)}/></label>
-        <label className="field">Tempo<input value={draft.tempo} pattern="[0-9]{1,2}-[0-9]{1,2}-[0-9]{1,2}" placeholder="3-1-1" onChange={e => set('tempo',e.target.value)}/></label>
+        <label className="field">Tempo<input value={draft.tempo} pattern="[0-9]{1,2}-[0-9]{1,2}-[0-9]{1,2}" placeholder="3-1-1" onChange={e => set('tempo',e.target.value)}/><small>Down-pause-up seconds, e.g. 3-1-1</small></label>
         <label className="field">Rest (seconds)<input type="number" min="0" max="1800" value={draft.rest} onChange={e => set('rest',Number(e.target.value))}/></label>
         <label className="field">Work interval (seconds)<input type="number" min="0" max="3600" value={draft.seconds ?? ''} onChange={e => set('seconds',Number(e.target.value) || undefined)}/></label>
         <label className="field">Load<input value={draft.load} maxLength={90} required onChange={e => set('load',e.target.value)}/></label>

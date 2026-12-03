@@ -2,8 +2,16 @@ let audio: AudioContext | undefined
 
 export function armAudio() {
   try {
-    audio ??= new AudioContext()
+    const Ctx = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
+    if (!Ctx) return
+    audio ??= new Ctx()
     if (audio.state === 'suspended') void audio.resume().catch(() => undefined)
+    // iOS Safari unlocks Web Audio reliably when a silent buffer starts inside a user gesture.
+    const silent = audio.createBuffer(1, 1, 22050)
+    const src = audio.createBufferSource()
+    src.buffer = silent
+    src.connect(audio.destination)
+    src.start(0)
   } catch { /* The visual clock is always available. */ }
 }
 export function chime(frequency: number, finish = false) {

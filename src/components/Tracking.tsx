@@ -91,23 +91,24 @@ export function Calendar({ state, update, today, stats = true }: TrackerProps & 
     const anyDone = Boolean(log?.rehab || log?.done?.rehab || log?.done?.mobility || log?.done?.foam)
     const status = log?.status ?? (anyDone ? 'recovery' : '')
     const label = status ? statusLabels[status] : 'No day status'
+    if (annual) return <div key={key} className={`calendar-cell ${status} ${key === today ? 'today' : ''}`} title={dateLabel(key,short) + ' · ' + label}/>
     return <button key={key} type="button" className={`calendar-cell ${status} ${key === today ? 'today' : ''}`}
       disabled={key > today} title={dateLabel(key,short) + ' · ' + label} aria-label={dateLabel(key,{dateStyle:'full'}) + ': ' + label} onClick={() => select(key)}>
-      {!annual && <><span className="mono">{Number(key.slice(-2))}</span>{status && <span className="cell-status">{label}</span>}{totalTime(log) > 0 && <span className="cell-time mono">{formatDuration(totalTime(log))}</span>}</>}
+      <span className="mono">{Number(key.slice(-2))}</span>{status && <span className="cell-status">{label}</span>}{totalTime(log) > 0 && <span className="cell-time mono">{formatDuration(totalTime(log))}</span>}
     </button>
   }
   return <div className="page-content">
     {stats && <Stats state={state} today={today}/>}
     <section className="panel calendar">
-      <div className="panel-header"><div><h2>{view === 'month' ? dateLabel(first,{month:'long',year:'numeric'}) : year}</h2><p>Training and recovery history</p></div><div className="compact-actions">
+      <div className="panel-header"><div><h2>{view === 'month' ? dateLabel(first,{month:'long',year:'numeric'}) : year}</h2><p>{view === 'year' ? 'Select any month to inspect or edit days' : 'Training and recovery history'}</p></div><div className="compact-actions">
         <div className="segmented"><button className={view === 'month' ? 'selected' : ''} aria-pressed={view === 'month'} onClick={() => setView('month')}>Month</button><button className={view === 'year' ? 'selected' : ''} aria-pressed={view === 'year'} onClick={() => setView('year')}>Year</button></div>
-        <button className="icon-btn" aria-label="Previous period" onClick={() => move(-1)}><ChevronLeft size={19}/></button><button className="icon-btn" aria-label="Next period" onClick={() => move(1)}><ChevronRight size={19}/></button>
+        <button className="icon-btn" aria-label="Previous period" onClick={() => move(-1)}><ChevronLeft size={19} aria-hidden="true"/></button><button className="icon-btn" aria-label="Next period" onClick={() => move(1)}><ChevronRight size={19} aria-hidden="true"/></button>
       </div></div>
       {view === 'month' ? <div className="month-grid">{['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(name => <div className="day-name" key={name}>{name}</div>)}
         {Array.from({length:rows*7},(_,i) => { const key = plusDays(gridStart,i); return cell(key,key.startsWith(cursor),false) })}
       </div> : <div className="year-wrap"><div className="year-months">{Array.from({length:12},(_,i) => {
         const key = year + '-' + String(i+1).padStart(2,'0') + '-01'
-        return <span key={key} style={{gridColumn:Math.floor(distance(yearStart,key)/7)+1}}>{dateLabel(key,{month:'short'})}</span>
+        return <button key={key} type="button" className="year-month-btn" style={{gridColumn:Math.floor(distance(yearStart,key)/7)+1}} onClick={() => { setCursor(key.slice(0,7)); setView('month') }} aria-label={'View ' + dateLabel(key,{month:'long',year:'numeric'})}>{dateLabel(key,{month:'short'})}</button>
       })}</div><div className="year-grid">{Array.from({length:yearCells},(_,i) => { const key = plusDays(yearStart,i); return cell(key,key.startsWith(String(year)),true) })}</div></div>}
       <div className="calendar-legend">{Object.entries(statusLabels).map(([key,label]) => <span key={key}><i className={key}/>{label}</span>)}<span><i/>Unlogged</span></div>
     </section>
@@ -143,29 +144,43 @@ function DailyFields({ state, update, today, keyDate, setDate }: TrackerProps & 
   const log = state.logs[keyDate]?.check ?? {}
   const [values, setValues] = useState<CheckIn>(log)
   const [baseline, setBaseline] = useState<number | undefined>(state.hrBaseline)
+  const [dirty, setDirty] = useState(false)
   const [saved, setSaved] = useState(false)
   const trend = weightTrend(state,today)
   const reasons = recoveryReasons(state,keyDate)
   function save(event: FormEvent) {
     event.preventDefault()
     update(before => ({ ...before, hrBaseline:baseline, logs: { ...before.logs, [keyDate]: { ...before.logs[keyDate], check: values } } }))
+    setDirty(false)
     setSaved(true)
   }
+  const bulkTargets: [string, number | undefined, number, string, string][] = [
+    ['Energy', values.kcal, 3100, '3,100–3,300 kcal', 'kcal'],
+    ['Protein', values.protein, 130, '130–150 g', 'g'],
+    ['Water', values.water, 3, '3 L', 'L'],
+    ['Sleep', values.sleep, 8, '8–9 h', 'h'],
+  ]
   return <div className="page-content">
     <div className="tracking-grid">
       <section className="panel padded">
-        <div className="section-header"><div><h2>Daily check-in</h2><p>Nutrition, sleep and morning readiness</p></div><HeartPulse size={22}/></div>
-        <label className="field date-field">Log date<input type="date" value={keyDate} min={startDate} max={today} onChange={e => { if (e.target.value && e.target.value <= today && e.target.value >= startDate) setDate(e.target.value) }}/></label>
+        <div className="section-header"><div><h2>Daily check-in</h2><p>Nutrition, sleep and morning readiness</p></div><HeartPulse size={22} aria-hidden="true"/></div>
+        <label className="field date-field">Log date<input type="date" value={keyDate} min={startDate} max={today} onChange={e => { if (e.target.value && e.target.value <= today && e.target.value >= startDate && (!dirty || window.confirm('Discard unsaved check-in changes?'))) setDate(e.target.value) }}/></label>
         <form className="form-grid two-fields" onSubmit={save}>
-          {fields.map(([key,label,unit,min,max,step]) => <label className="field" key={key}>{label}<span className="unit-input"><input name={key} type="number" min={min} max={max} step={step} value={values[key] ?? ''} onChange={e => { setSaved(false); setValues({ ...values, [key]: e.target.value === '' ? undefined : Number(e.target.value) }) }}/><span>{unit}</span></span></label>)}
-          <label className="field">Resting HR baseline<span className="unit-input"><input type="number" min="25" max="220" step="1" value={baseline ?? ''} onChange={e => { setSaved(false); setBaseline(e.target.value ? Number(e.target.value) : undefined) }}/><span>bpm</span></span></label>
-          <div className="form-footer"><button className="button" type="submit"><Check size={17}/>Save check-in</button>{saved && <span role="status">Saved locally</span>}</div>
+          {fields.map(([key,label,unit,min,max,step]) => <label className="field" key={key}>{label}<span className="unit-input"><input name={key} type="number" min={min} max={max} step={step} value={values[key] ?? ''} onChange={e => { setDirty(true); setSaved(false); setValues({ ...values, [key]: e.target.value === '' ? undefined : Number(e.target.value) }) }}/><span>{unit}</span></span></label>)}
+          <label className="field">Resting HR baseline<span className="unit-input"><input type="number" min="25" max="220" step="1" value={baseline ?? ''} onChange={e => { setDirty(true); setSaved(false); setBaseline(e.target.value ? Number(e.target.value) : undefined) }}/><span>bpm</span></span></label>
+          <div className="form-footer"><button className="button" type="submit"><Check size={17} aria-hidden="true"/>Save check-in</button>{dirty ? <span className="muted" role="status">Unsaved changes</span> : saved && <span role="status">Saved locally</span>}</div>
         </form>
-        {reasons.length > 0 && <div className={'notice ' + ((state.logs[keyDate]?.pain ?? 0) >= 3 ? 'alert' : '')}><ShieldCheck size={18}/><div><strong>Recovery flag</strong><br/>{reasons.join(' · ')}</div></div>}
+        {reasons.length > 0 && <div className={'notice ' + ((state.logs[keyDate]?.pain ?? 0) >= 3 ? 'alert' : '')}><ShieldCheck size={18} aria-hidden="true"/><div><strong>Recovery flag</strong><br/>{reasons.join(' · ')}</div></div>}
       </section>
       <section className="panel padded">
-        <div className="section-header"><div><h2>Lean bulk</h2><p>73 kg baseline · +0.25–0.35 kg per week</p></div><Scale size={22}/></div>
-        <dl className="target-list">{[['Energy','3,100–3,300 kcal'],['Protein','130–150 g'],['Water','3 L'],['Sleep','8–9 h']].map(([label,value]) => <div key={label}><dt>{label}</dt><dd className="mono">{value}</dd></div>)}</dl>
+        <div className="section-header"><div><h2>Lean bulk</h2><p>73 kg baseline · +0.25–0.35 kg per week</p></div><Scale size={22} aria-hidden="true"/></div>
+        <dl className="target-list">{bulkTargets.map(([label, current, goal, range, unit]) => {
+          const pct = current !== undefined ? Math.min(100, Math.max(0, (current / goal) * 100)) : 0
+          return <div key={label}>
+            <div className="target-row"><dt>{label}</dt><dd className="mono">{current !== undefined ? `${current.toLocaleString()} ${unit} / ` : ''}<small>{range}</small></dd></div>
+            {current !== undefined && <span className="progress-track"><span className={current >= goal ? 'met' : ''} style={{ width: pct + '%' }}/></span>}
+          </div>
+        })}</dl>
         <h3>Weekly weigh-ins</h3><p>Log three morning weights per week, after the toilet and before eating.</p>
         <div className="weight-weeks">{trend.weeks.map(week => <div key={week.start}><span>{dateLabel(week.start,{month:'short',day:'numeric'})}</span><strong className="mono">{week.average === undefined ? '—' : week.average.toFixed(1) + ' kg'}</strong><small>{week.count}/3 weigh-ins</small></div>)}</div>
         {trend.delta !== undefined && <p>Latest change <strong className="mono">{trend.delta > 0 ? '+' : ''}{trend.delta.toFixed(2)} kg</strong></p>}
@@ -184,6 +199,7 @@ const measures: [keyof Omit<Benchmark,'toes'|'pickup'>,string,string,number][] =
 ]
 function BenchmarkForm({ state, update, today }: TrackerProps) {
   const [period,setPeriod] = useState(today.slice(0,7))
+  const [dirty,setDirty] = useState(false)
   const [saved,setSaved] = useState(false)
   const data = state.benchmarks[period] ?? {}
   function save(event: FormEvent<HTMLFormElement>) {
@@ -195,16 +211,17 @@ function BenchmarkForm({ state, update, today }: TrackerProps) {
       if (value !== '') result[key] = Number(value)
     }
     update(before => ({ ...before, benchmarks: { ...before.benchmarks, [period]: result } }))
+    setDirty(false)
     setSaved(true)
   }
   return <section className="panel padded">
-    <div className="section-header"><div><h2>Mobility benchmarks</h2><p>Save a baseline for each month and revisit it as your range improves.</p></div><CalendarDays size={22}/></div>
-    <label className="field date-field">Month<input type="month" value={period} max={today.slice(0,7)} onChange={e => { if (e.target.value && e.target.value <= today.slice(0,7)) { setPeriod(e.target.value); setSaved(false) } }}/></label>
-    <form className="benchmark-form form-grid" key={period} onSubmit={save} onChange={() => setSaved(false)}>
+    <div className="section-header"><div><h2>Mobility benchmarks</h2><p>Save a baseline for each month and revisit it as your range improves.</p></div><CalendarDays size={22} aria-hidden="true"/></div>
+    <label className="field date-field">Month<input type="month" value={period} max={today.slice(0,7)} onChange={e => { if (e.target.value && e.target.value <= today.slice(0,7) && (!dirty || window.confirm('Discard unsaved benchmark changes?'))) { setPeriod(e.target.value); setDirty(false); setSaved(false) } }}/></label>
+    <form className="benchmark-form form-grid" key={period} onSubmit={save} onChange={() => { setDirty(true); setSaved(false) }}>
       {measures.map(([key,label,unit,target]) => <label className="field" key={key}>{label}<span className="unit-input"><input name={key} type="number" min="0" max="600" step={unit === 'cm' ? .1 : 1} defaultValue={data[key]}/><span>{unit}</span></span><small>Goal ≥{target} {unit}{(data[key] ?? -1) >= target && ' · Met'}</small></label>)}
       <label className="checkbox"><input name="toes" type="checkbox" defaultChecked={data.toes}/> Fingertips reach toes</label>
       <label className="checkbox"><input name="pickup" type="checkbox" defaultChecked={data.pickup}/> One-hand basketball pickup from the floor</label>
-      <div className="form-footer"><button className="button" type="submit"><Check size={17}/>Save benchmark</button>{saved && <span role="status">Saved locally</span>}</div>
+      <div className="form-footer"><button className="button" type="submit"><Check size={17} aria-hidden="true"/>Save benchmark</button>{dirty ? <span className="muted" role="status">Unsaved changes</span> : saved && <span role="status">Saved locally</span>}</div>
     </form>
   </section>
 }

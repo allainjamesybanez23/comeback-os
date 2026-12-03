@@ -9,7 +9,7 @@
   "scripts": {
     "dev": "vite --host 127.0.0.1",
     "start": "electron .",
-    "build": "tsc --noEmit && vite build && npm run icons && node scripts/notices.mjs",
+    "build": "tsc --noEmit && npm run icons && vite build && node scripts/notices.mjs",
     "icons": "node scripts/icons.mjs",
     "test": "node --import tsx --test tests/*.test.ts",
     "dist": "npm run build && electron-builder --win nsis portable --x64 --publish never"

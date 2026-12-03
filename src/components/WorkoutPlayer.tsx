@@ -45,12 +45,28 @@ function TimerRing({ fraction, tone, children, urgent }: { fraction: number; ton
   </div>
 }
 function Stepper({ label, value, set, step = 1, min = 0, max = 999, unit }: { label: string; value: number; set(value: number): void; step?: number; min?: number; max?: number; unit: string }) {
+  const [draft, setDraft] = useState(String(value))
+  const [editing, setEditing] = useState(false)
+  useEffect(() => { if (!editing) setDraft(String(value)) }, [value, editing])
+  function onChange(raw: string) {
+    setDraft(raw)
+    if (raw === '' || raw.endsWith('.')) return
+    const next = Number(raw)
+    if (Number.isFinite(next)) set(Math.min(max, Math.max(min, next)))
+  }
+  function commit() {
+    setEditing(false)
+    const next = Number(draft)
+    const clamped = draft.trim() !== '' && Number.isFinite(next) ? Math.min(max, Math.max(min, next)) : value
+    set(clamped)
+    setDraft(String(clamped))
+  }
   return <div className="stepper" role="group" aria-label={label}>
     <span className="stepper-label">{label}</span>
     <div className="stepper-row">
-      <button type="button" className="step-btn" aria-label={'Decrease ' + label} onClick={() => set(Math.max(min, +(value - step).toFixed(1)))}><Minus size={18}/></button>
-      <input aria-label={label} className="mono" inputMode="decimal" value={value} onChange={event => { const next = Number(event.target.value); if (Number.isFinite(next)) set(Math.min(max, Math.max(min, next))) }}/>
-      <button type="button" className="step-btn" aria-label={'Increase ' + label} onClick={() => set(Math.min(max, +(value + step).toFixed(1)))}><Plus size={18}/></button>
+      <button type="button" className="step-btn" aria-label={'Decrease ' + label} onClick={() => set(Math.max(min, +(value - step).toFixed(1)))}><Minus size={18} aria-hidden="true"/></button>
+      <input aria-label={label} className="mono" inputMode="decimal" value={draft} onFocus={() => setEditing(true)} onBlur={commit} onChange={event => onChange(event.target.value)}/>
+      <button type="button" className="step-btn" aria-label={'Increase ' + label} onClick={() => set(Math.min(max, +(value + step).toFixed(1)))}><Plus size={18} aria-hidden="true"/></button>
     </div>
     <span className="stepper-unit">{unit}</span>
   </div>
@@ -119,9 +135,29 @@ export function WorkoutPlayer(props: Props) {
   useEffect(() => {
     root.current?.focus()
     window.desktop?.keepAwake(true)
+    let wakeSentinel: WakeLockSentinel | null = null
+    let released = false
+    const acquireWake = () => {
+      if (window.desktop || released || document.visibilityState !== 'visible') return
+      navigator.wakeLock?.request('screen').then(s => {
+        if (released) { void s.release().catch(() => undefined); return }
+        wakeSentinel = s
+      }).catch(() => undefined)
+    }
+    acquireWake()
+    document.addEventListener('visibilitychange', acquireWake)
     const off = window.desktop?.onWorkoutKeyError(() => { setBackground(false); setHotkeyError(true) })
     if (phase !== 'finish' && queue[index]) announce(queue[index])
-    return () => { window.desktop?.keepAwake(false); window.desktop?.backgroundKeys(false); off?.(); hush(); flushTime() }
+    return () => {
+      released = true
+      document.removeEventListener('visibilitychange', acquireWake)
+      void wakeSentinel?.release().catch(() => undefined)
+      window.desktop?.keepAwake(false)
+      window.desktop?.backgroundKeys(false)
+      off?.()
+      hush()
+      flushTime()
+    }
   }, [])
   useEffect(() => {
     if (!item) return
@@ -390,7 +426,14 @@ export function WorkoutPlayer(props: Props) {
   const activeSide = phase === 'ready' ? plan[1]?.side : phase === 'work' || phase === 'switch' ? plan[seg]?.side : undefined
   const mirrorDemo = item.side === 'each' ? activeSide === 'Right' : undefined
 
+  const liveStatus = phase === 'ready' ? `Get ready: ${item.name}`
+    : phase === 'switch' ? (byHand ? 'Switch hands' : 'Switch sides')
+    : phase === 'work' ? (clock?.deadline ? `${plan[seg]?.label ?? 'Work'}: ${item.name}` : 'Timer paused')
+    : phase === 'rest' ? (clock?.deadline ? `Rest. Up next: ${item.name}` : 'Rest paused')
+    : pending ? 'Set complete. Log your set.' : ''
+
   return <div className={'player-shell phase-' + phase} ref={root} tabIndex={-1}>
+    <div className="sr-only" aria-live="polite" aria-atomic="true">{liveStatus}</div>
     {header}
     <main className="player-main">
       <section className={'demo-panel' + (restNext ? ' is-next' : '')} aria-label="Exercise demo">
@@ -411,6 +454,7 @@ export function WorkoutPlayer(props: Props) {
         </div>
         {group.length > 1 && <ol className="superset-chain">{group.map(row => <li key={row.id} className={row.id === item.id ? 'current' : ''}><span className="block-code">{row.block}</span>{row.name}</li>)}</ol>}
         <h1 className="exercise-title">{restNext && <small>Next · </small>}{item.name}</h1>
+        <button type="button" className="quiet mobile-guide-btn" onClick={() => props.showDetail(item)}>Guide, cues &amp; history <ChevronRight size={15} aria-hidden="true"/></button>
         <div className="set-line">
           <span className="mono">Set {step.round} of {item.sets}</span>
           <span className="set-dots" aria-hidden="true">{Array.from({ length: item.sets }, (_, i) => <i key={i} className={log.sets?.[item.id + ':' + (i + 1)] ? 'done' : i + 1 === step.round ? 'now' : ''}/>)}</span>
@@ -448,7 +492,7 @@ export function WorkoutPlayer(props: Props) {
             <Stepper label="Reps" value={reps} set={setReps} max={200} unit={byHand ? 'per hand' : /\/\s*(leg|side|arm|foot)/.test(item.reps) ? 'per side' : 'done'}/>
             {showKg && <Stepper label="Weight" value={kg} set={setKg} step={0.5} max={300} unit="kg"/>}
           </div>}
-          {pending && manual && <label className="field contacts-field">Foot contacts this set<input type="number" value={contacts} min={0} max={500} onChange={event => { setContacts(event.target.value); setContactError(false) }} autoFocus/>{contactError && <span className="negative">Enter a whole number from 0 to 500.</span>}</label>}
+          {pending && manual && <label className="field contacts-field">Foot contacts this set<input type="number" value={contacts} min={0} max={500} aria-invalid={contactError} aria-describedby={contactError ? 'contacts-err' : undefined} onChange={event => { setContacts(event.target.value); setContactError(false) }} autoFocus/>{contactError && <span id="contacts-err" className="negative" role="alert">Enter a whole number from 0 to 500.</span>}</label>}
           {rpeRow}
           {lastSet && phase === 'idle' && <p className="last-time"><Flame size={14}/>Last time: <strong className="mono">{lastSet.reps !== undefined ? lastSet.reps + (lastSet.kg ? ' × ' + lastSet.kg + ' kg' : ' reps') : lastSet.contacts ? lastSet.contacts + ' contacts' : 'done'}</strong></p>}
 

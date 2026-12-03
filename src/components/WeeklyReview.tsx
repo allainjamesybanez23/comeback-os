@@ -59,12 +59,12 @@ export function WeeklyReview({ state, today, start, setStart, close }: { state: 
       <ul className="review-sessions">{moduleOrder.map(m => { const Icon = moduleIcon[m]; return <li key={m}><i style={{ background: ringTones[m] }}/><Icon size={15}/><span>{moduleLabel[m]}</span><b className="mono">{r.counts[m]}/7</b></li> })}</ul>
     </div>
     <dl className="review-stats">
-      <div><dt>Training time</dt><dd>{formatDuration(r.totals.seconds)}</dd><Delta now={minutes} before={prevMinutes} unit=" min" partial={r.partial}/></div>
-      <div><dt>Sets logged</dt><dd>{r.totals.sets}</dd><Delta now={r.totals.sets} before={r.previous.sets} partial={r.partial}/></div>
-      <div><dt>Reps</dt><dd>{r.totals.reps.toLocaleString()}</dd><Delta now={r.totals.reps} before={r.previous.reps} partial={r.partial}/></div>
-      <div><dt>Foot contacts</dt><dd>{r.totals.contacts.toLocaleString()}</dd><Delta now={r.totals.contacts} before={r.previous.contacts} partial={r.partial}/></div>
-      {r.totals.volume > 0 && <div><dt>Volume</dt><dd>{r.totals.volume.toLocaleString()} kg</dd><Delta now={r.totals.volume} before={r.previous.volume} unit=" kg" partial={r.partial}/></div>}
-      <div><dt>Streak</dt><dd>{r.streak} {r.streak === 1 ? 'day' : 'days'}</dd></div>
+      <div><dt>Training time</dt><dd className="mono">{formatDuration(r.totals.seconds)}</dd><Delta now={minutes} before={prevMinutes} unit=" min" partial={r.partial}/></div>
+      <div><dt>Sets logged</dt><dd className="mono">{r.totals.sets}</dd><Delta now={r.totals.sets} before={r.previous.sets} partial={r.partial}/></div>
+      <div><dt>Reps</dt><dd className="mono">{r.totals.reps.toLocaleString()}</dd><Delta now={r.totals.reps} before={r.previous.reps} partial={r.partial}/></div>
+      <div><dt>Foot contacts</dt><dd className="mono">{r.totals.contacts.toLocaleString()}</dd><Delta now={r.totals.contacts} before={r.previous.contacts} partial={r.partial}/></div>
+      {r.totals.volume > 0 && <div><dt>Volume</dt><dd className="mono">{r.totals.volume.toLocaleString()} kg</dd><Delta now={r.totals.volume} before={r.previous.volume} unit=" kg" partial={r.partial}/></div>}
+      <div><dt>Streak</dt><dd className="mono">{r.streak} {r.streak === 1 ? 'day' : 'days'}</dd></div>
     </dl>
     <section className="review-block">
       <h3><Trophy size={15}/>Personal bests this week</h3>

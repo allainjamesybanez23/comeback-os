@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
-import { ArrowRight, BookOpen, CalendarClock, Check, ChevronRight, Clock3, Flame, Layers, Play, RotateCcw, Sparkle, Target, Trophy } from 'lucide-react'
+import { ArrowRight, BookOpen, CalendarClock, Check, ChevronRight, Clock3, Flame, Layers, Pause, Play, RotateCcw, Sparkle, Target, Trophy } from 'lucide-react'
 import { days, mindset, phases, progression, quotes, type Exercise } from '../data/comebackProgram'
-import { clearanceEarliest, dateLabel, dayFor, dayIndex, distance, formatDuration, monday, moduleLabel, plusDays, programSections, queueFor, sessionDone, sessionMinutes, sessionStats, startDate, statsFor, weekFor, weekRings, type Module, type State } from '../model'
+import { clearanceEarliest, dateLabel, dayFor, dayIndex, distance, formatDuration, monday, moduleLabel, plusDays, programSections, sessionDone, sessionMinutes, sessionStats, startDate, statsFor, weekFor, weekRings, type Module, type State } from '../model'
 import { badges, foundationDay, nextBadge, unlocked } from '../achievements'
 import { ExerciseAnimation } from './ExerciseAnimation'
 import { Court, FaithIcon, Readiness, Rings, moduleBlurb, moduleIcon, ringTones, ringValues } from './ui'
@@ -21,6 +21,16 @@ const greeting = () => { const h = new Date().getHours(); return h < 5 ? 'Late n
 export function Today({ state, today, phase, start, preview, showDetail, setPain, openFlags, openProgress, openReview }: Props) {
   const [verseOffset, setVerse] = useState(0)
   const [spot, setSpot] = useState(0)
+  const [heroPaused, setHeroPaused] = useState(false)
+  const [heroHover, setHeroHover] = useState(false)
+  const [reducedMotion, setReducedMotion] = useState(() => typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches)
+  useEffect(() => {
+    if (typeof matchMedia === 'undefined') return
+    const query = matchMedia('(prefers-reduced-motion: reduce)')
+    const onChange = () => setReducedMotion(query.matches)
+    query.addEventListener('change', onChange)
+    return () => query.removeEventListener('change', onChange)
+  }, [])
   const log = state.logs[today] ?? {}
   const pain = log.pain ?? 0
   const hold = pain >= 3
@@ -33,11 +43,12 @@ export function Today({ state, today, phase, start, preview, showDetail, setPain
   [state.edits, state.schedule, state.clarity, state.phase, state.weekOverride, state.deload, state.logs, state.light, state.equipment, state.hrBaseline, today])
   const changes = [...new Map((['workout', 'rehab', 'foam'] as Module[]).flatMap(m => sessions[m].sections.flatMap(section => section.rows)).filter(row => row.reason).map(row => [row.id, row])).values()]
   const main = sessions.workout.sections.find(section => section.id === 'main')?.rows.filter(row => row.move !== 'plan') ?? []
+  const rotateHero = main.length >= 2 && !heroPaused && !heroHover && !reducedMotion
   useEffect(() => {
-    if (main.length < 2) return
+    if (!rotateHero) return
     const interval = window.setInterval(() => setSpot(value => (value + 1) % main.length), 7000)
     return () => clearInterval(interval)
-  }, [main.length])
+  }, [rotateHero, main.length])
   const featured = main[spot % Math.max(1, main.length)]
   const workout = sessions.workout
   const started = workout.stats.done > 0 && !workout.done
@@ -84,10 +95,13 @@ export function Today({ state, today, phase, start, preview, showDetail, setPain
               <button className="button ghost light" onClick={() => preview('workout')}>{workout.done ? 'Review session' : 'Preview'}<ChevronRight size={17}/></button>
             </div>
           </div>
-          {featured && <button className="hero-demo" onClick={() => showDetail(featured)} aria-label={'Open guide for ' + featured.name}>
-            <ExerciseAnimation exercise={featured} protectedArm={phase === 0} compact controls={false}/>
-            <span className="hero-demo-name"><span className="block-code">{featured.block}</span>{featured.name}</span>
-          </button>}
+          {featured && <div className="hero-demo-wrap" onMouseEnter={() => setHeroHover(true)} onMouseLeave={() => setHeroHover(false)} onFocus={() => setHeroHover(true)} onBlur={() => setHeroHover(false)}>
+            <button className="hero-demo" onClick={() => showDetail(featured)} aria-label={'Open guide for ' + featured.name}>
+              <ExerciseAnimation exercise={featured} protectedArm={phase === 0} compact playing={!heroPaused} controls={false}/>
+              <span className="hero-demo-name"><span className="block-code">{featured.block}</span>{featured.name}</span>
+            </button>
+            {main.length >= 2 && <button type="button" className="hero-demo-pause" aria-pressed={heroPaused} aria-label={heroPaused ? 'Resume preview cycling' : 'Pause preview cycling'} title={heroPaused ? 'Resume preview cycling' : 'Pause preview cycling'} onClick={() => setHeroPaused(value => !value)}>{heroPaused ? <Play size={14} aria-hidden="true"/> : <Pause size={14} aria-hidden="true"/>}</button>}
+          </div>}
         </section>
 
         <section>
@@ -97,19 +111,17 @@ export function Today({ state, today, phase, start, preview, showDetail, setPain
               const info = sessions[m]
               const Icon = moduleIcon[m]
               const partial = info.stats.done > 0 && !info.done
-              const first = queueFor(info.sections)[0]?.item
               return <article key={m} className={'session-card tone-' + m + (info.done ? ' is-done' : '')}>
                 <div className="session-card-top">
-                  <span className="session-icon"><Icon size={20}/></span>
-                  {info.done ? <span className="done-badge small"><Check size={14}/>Done{log.time?.[m] ? ' · ' + formatDuration(log.time[m]!) : ''}</span> : <span className="mono muted">{log.time?.[m] ? formatDuration(log.time[m]!) + ' so far' : '~' + info.minutes + ' min'}</span>}
+                  <span className="session-icon"><Icon size={20} aria-hidden="true"/></span>
+                  {info.done ? <span className="done-badge small"><Check size={14} aria-hidden="true"/>Done{log.time?.[m] ? ' · ' + formatDuration(log.time[m]!) : ''}</span> : <span className="mono muted">{log.time?.[m] ? formatDuration(log.time[m]!) + ' so far' : '~' + info.minutes + ' min'}</span>}
                 </div>
                 <h3>{moduleLabel[m]}</h3>
                 <p>{moduleBlurb[m]}</p>
-                {first && <div className="session-thumb"><ExerciseAnimation exercise={first} protectedArm={phase === 0} compact playing={false} controls={false}/></div>}
                 <p className="session-count">{info.stats.exercises} exercises · {info.stats.sets} sets{partial ? ` · ${info.stats.done} done` : ''}</p>
                 <div className="session-actions">
-                  {info.done ? <button className="button subtle" onClick={() => start(m)}><RotateCcw size={16}/>Review</button> :
-                    <button className="button" onClick={() => start(m)} disabled={hold}><Play size={16} fill="currentColor"/>{partial ? 'Resume' : 'Start'}</button>}
+                  {info.done ? <button className="button subtle" onClick={() => start(m)}><RotateCcw size={16} aria-hidden="true"/>Review</button> :
+                    <button className="button" onClick={() => start(m)} disabled={hold}><Play size={16} fill="currentColor" aria-hidden="true"/>{partial ? 'Resume' : 'Start'}</button>}
                   <button className="button ghost" onClick={() => preview(m)}>Preview</button>
                 </div>
               </article>

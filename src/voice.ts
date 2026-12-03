@@ -3,11 +3,15 @@
 let chosen: SpeechSynthesisVoice | undefined
 function voice() {
   if (chosen) return chosen
-  const all = speechSynthesis.getVoices()
-  chosen = all.find(v => v.localService && /^en[-_]US/i.test(v.lang)) ?? all.find(v => v.localService && v.lang.startsWith('en')) ?? all.find(v => v.localService)
+  try {
+    const all = speechSynthesis.getVoices()
+    chosen = all.find(v => v.localService && /^en[-_]US/i.test(v.lang)) ?? all.find(v => v.localService && v.lang.startsWith('en')) ?? all.find(v => v.localService)
+  } catch { return undefined }
   return chosen
 }
-if (typeof speechSynthesis !== 'undefined') speechSynthesis.addEventListener?.('voiceschanged', () => { chosen = undefined })
+try {
+  if (typeof speechSynthesis !== 'undefined') speechSynthesis.addEventListener?.('voiceschanged', () => { chosen = undefined })
+} catch { /* ignore */ }
 
 export function speak(text: string, enabled = true, interrupt = true) {
   if (!enabled || typeof speechSynthesis === 'undefined' || !text) return

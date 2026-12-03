@@ -109,6 +109,7 @@ export function ExerciseRow({ item, open, done, protectedArm = true, code = true
 
 export function Dialog({ title, children, close, drawer = false, wide = false }: { title: string; children: ReactNode; close(): void; drawer?: boolean; wide?: boolean }) {
   const ref = useRef<HTMLDialogElement>(null)
+  const titleId = useId()
   useEffect(() => {
     const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null
     const dialog = ref.current
@@ -118,9 +119,9 @@ export function Dialog({ title, children, close, drawer = false, wide = false }:
       if (opener && opener.isConnected) opener.focus()
     }
   }, [])
-  return <dialog ref={ref} className={(drawer ? 'drawer' : 'modal') + (wide ? ' wide' : '')} onCancel={event => { event.preventDefault(); close() }} onClick={event => { if (event.target === event.currentTarget) close() }}>
+  return <dialog ref={ref} aria-labelledby={titleId} className={(drawer ? 'drawer' : 'modal') + (wide ? ' wide' : '')} onCancel={event => { event.preventDefault(); close() }} onClick={event => { if (event.target === event.currentTarget) close() }}>
     <div className="dialog-inner">
-      <header className="dialog-header"><h2>{title}</h2><button className="icon-btn" type="button" aria-label="Close" title="Close" onClick={close}><X size={20}/></button></header>
+      <header className="dialog-header"><h2 id={titleId}>{title}</h2><button className="icon-btn" type="button" aria-label="Close" title="Close" onClick={close}><X size={20} aria-hidden="true"/></button></header>
       {children}
     </div>
   </dialog>
@@ -128,7 +129,7 @@ export function Dialog({ title, children, close, drawer = false, wide = false }:
 export function RedFlags({ close }: { close(): void }) {
   return <Dialog title="Surgeon red-flag checklist" close={close}>
     <p>Stop the exercise for today at 3/10 forearm pain. Contact your surgical team if any of these symptoms occur.</p>
-    <ul className="red-list">{redFlags.map(flag => <li key={flag}><AlertTriangle size={16}/>{flag}</li>)}</ul>
+    <ul className="red-list">{redFlags.map(flag => <li key={flag}><AlertTriangle size={16} aria-hidden="true"/>{flag}</li>)}</ul>
     <button className="button" onClick={close}>Close checklist</button>
   </Dialog>
 }
@@ -136,13 +137,13 @@ export function RedFlags({ close }: { close(): void }) {
 export function Readiness({ pain, setPain, phase, openFlags, compact = false }: { pain: number; setPain(value: number): void; phase: number; openFlags(): void; compact?: boolean }) {
   const hold = pain >= 3
   return <section className={'panel readiness' + (compact ? ' compact' : '')}>
-    <div className="card-heading"><ShieldCheck size={18}/><h2>Forearm check</h2><span className={'status-dot ' + (hold ? 'alert' : pain ? 'warn' : 'ok')}>{hold ? 'Stop' : pain ? 'Caution' : 'Clear'}</span></div>
+    <div className="card-heading"><ShieldCheck size={18} aria-hidden="true"/><h2>Forearm check</h2><span className={'status-dot ' + (hold ? 'alert' : pain ? 'warn' : 'ok')}>{hold ? 'Stop' : pain ? 'Caution' : 'Clear'}</span></div>
     <label htmlFor={compact ? 'pain-compact' : 'pain-slider'} className="pain-label"><span>Pain right now</span><strong className="mono">{pain}<small>/10</small></strong></label>
     <input id={compact ? 'pain-compact' : 'pain-slider'} className={'pain-range level-' + Math.min(pain, 3)} type="range" min="0" max="10" step="1" value={pain} onChange={event => setPain(Number(event.target.value))} aria-valuetext={pain + ' out of 10'}/>
     <div className="range-labels"><span>0 none</span><span className="threshold">3 stop</span><span>10</span></div>
-    {hold ? <p className="gate alert"><AlertTriangle size={16}/>Safety lockout. Training stops for today.</p> : <p className="gate"><CircleDot size={14}/>Below the 3/10 stop threshold.</p>}
+    {hold ? <p className="gate alert"><AlertTriangle size={16} aria-hidden="true"/>Safety lockout. Training stops for today.</p> : <p className="gate"><CircleDot size={14} aria-hidden="true"/>Below the 3/10 stop threshold.</p>}
     {phase === 0 && !compact && <ul className="restrictions"><li>17 kg dumbbell in the left hand only</li><li>No pull-ups, hangs, floor push-ups or hand planks</li></ul>}
-    <button className="quiet" onClick={openFlags}>Surgeon red flags <ArrowUpRight size={15}/></button>
+    <button className="quiet" onClick={openFlags}>Surgeon red flags <ArrowUpRight size={15} aria-hidden="true"/></button>
   </section>
 }
 
@@ -211,7 +212,7 @@ export function Court({ className = '' }: { className?: string }) {
 export function Wordmark() {
   return <div className="wordmark"><span className="mark"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="11.2"/><path d="M5 16h22M16 5v22M8 8c9 5 9 11 0 16M24 8c-9 5-9 11 0 16"/></svg></span><span>Comeback OS<small>Strength &amp; Rehab</small></span></div>
 }
-export function Empty({ children }: { children: ReactNode }) { return <div className="empty"><Sparkles size={18}/>{children}</div> }
+export function Empty({ children }: { children: ReactNode }) { return <div className="empty"><Sparkles size={18} aria-hidden="true"/>{children}</div> }
 export function FaithIcon() { return <BookOpen size={17} aria-hidden="true"/> }
 export function formatClock(seconds: number) {
   const s = Math.max(0, Math.round(seconds))

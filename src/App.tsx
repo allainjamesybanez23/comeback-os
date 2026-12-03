@@ -1,13 +1,15 @@
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react'
-import { AlertTriangle, Bell, BookOpen, CalendarRange, ChevronRight, Dumbbell, Flame, HeartPulse, Home, LockKeyhole, Trophy, Volume2, VolumeX } from 'lucide-react'
+import { AlertTriangle, Bell, BookOpen, CalendarRange, ChevronRight, Cloud, CloudOff, Dumbbell, Flame, HeartPulse, Home, LockKeyhole, RefreshCw, Trophy, Volume2, VolumeX } from 'lucide-react'
 import { days, type Exercise } from './data/comebackProgram'
 import { activePhase, dateKey, dateLabel, dayFor, deloadText, gateLevel, moduleLabel, plusDays, programSections, recoveryReasons, statsFor, type DayLog, type Module, type SetLog, type State, type Step } from './model'
 import { useStore, type Update } from './store'
+import { useSync } from './sync'
 import { ExerciseDetail, RedFlags, Wordmark } from './components/ui'
 import { Sessions } from './components/Sessions'
 import { Today } from './components/Today'
 import type { Setting } from './components/WorkoutPlayer'
 import { RemindersDialog, useReminders } from './components/Reminders'
+import { SyncDialog } from './components/SyncDialog'
 import { armAudio } from './audio'
 
 const Library = lazy(() => import('./components/Library').then(m => ({ default: m.Library })))
@@ -19,12 +21,12 @@ const WeeklyReview = lazy(() => import('./components/WeeklyReview').then(m => ({
 
 type Route = 'today' | 'workouts' | 'library' | 'progress' | 'checkin' | 'program'
 const routes = [
-  { id: 'today', label: 'Today', icon: Home },
-  { id: 'workouts', label: 'Sessions', icon: Dumbbell },
-  { id: 'library', label: 'Exercise library', icon: BookOpen },
-  { id: 'progress', label: 'Progress', icon: Trophy },
-  { id: 'checkin', label: 'Check-in', icon: HeartPulse },
-  { id: 'program', label: 'Program', icon: CalendarRange },
+  { id: 'today', label: 'Today', short: 'Today', icon: Home },
+  { id: 'workouts', label: 'Sessions', short: 'Sessions', icon: Dumbbell },
+  { id: 'library', label: 'Exercise library', short: 'Library', icon: BookOpen },
+  { id: 'progress', label: 'Progress', short: 'Progress', icon: Trophy },
+  { id: 'checkin', label: 'Check-in', short: 'Check-in', icon: HeartPulse },
+  { id: 'program', label: 'Program', short: 'Program', icon: CalendarRange },
 ] as const
 const subtitles: Record<Route, string> = {
   today: '', workouts: 'Every session, in order. Tap any move for its demo.', library: 'Animated guides for every movement in the plan.',
@@ -32,9 +34,9 @@ const subtitles: Record<Route, string> = {
 }
 
 export default function App() {
-  const { state, update, error } = useStore()
+  const { state, update, replaceFromRemote, localTick, error } = useStore()
   if (!state) return <main className="boot"><Wordmark/><p role={error ? 'alert' : 'status'}>{error || 'Opening your training plan…'}</p></main>
-  return <Workspace state={state} update={update} error={error}/>
+  return <Workspace state={state} update={update} replaceFromRemote={replaceFromRemote} localTick={localTick} error={error}/>
 }
 
 function useToday() {
@@ -48,9 +50,12 @@ function useToday() {
   return today
 }
 
-function Workspace({ state, update, error }: { state: State; update: Update; error: string }) {
+const isRoute = (value: string): value is Route => routes.some(r => r.id === value)
+const readHashRoute = (): Route => { const hash = window.location.hash.replace(/^#/, ''); return isRoute(hash) ? hash : 'today' }
+
+function Workspace({ state, update, replaceFromRemote, localTick, error }: { state: State; update: Update; replaceFromRemote(next: State): void; localTick: number; error: string }) {
   const today = useToday()
-  const [route, setRoute] = useState<Route>('today')
+  const [route, setRoute] = useState<Route>(readHashRoute)
   const [planDate, setPlanDate] = useState(today)
   const [module, setModule] = useState<Module>('workout')
   // A session keeps the date it started on, so one that runs past midnight stays on that day's plan and log.
@@ -59,6 +64,9 @@ function Workspace({ state, update, error }: { state: State; update: Update; err
   const [red, setRed] = useState(false)
   const [review, setReview] = useState<string>()
   const [remindersOpen, setRemindersOpen] = useState(false)
+  const [syncOpen, setSyncOpen] = useState(false)
+  const [swappedDate, setSwappedDate] = useState('')
+  const sync = useSync(state, localTick, replaceFromRemote)
   const mainRef = useRef<HTMLElement>(null)
   const playerOpener = useRef<HTMLElement | null>(null)
   const phase = activePhase(state, today)
@@ -72,16 +80,28 @@ function Workspace({ state, update, error }: { state: State; update: Update; err
   const playerSections = useMemo(() => session ? programSections(state, session.date, session.module, session.date) : [],
     [session?.module, session?.key, state.edits, state.schedule, state.clarity, state.phase, state.weekOverride, state.deload, state.light, state.equipment])
 
+  useEffect(() => {
+    const onHash = () => {
+      const next = readHashRoute()
+      setRoute(next)
+      mainRef.current?.scrollTo(0, 0)
+    }
+    window.addEventListener('hashchange', onHash)
+    return () => window.removeEventListener('hashchange', onHash)
+  }, [])
+  function navigateRoute(next: Route) {
+    setRoute(next)
+    if (window.location.hash !== '#' + next) window.location.hash = next
+    mainRef.current?.scrollTo(0, 0)
+  }
   function go(next: Route) {
     if (next === 'workouts') setPlanDate(today)
-    setRoute(next)
-    mainRef.current?.scrollTo(0, 0)
+    navigateRoute(next)
   }
   function preview(next: Module, date = today) {
     setModule(next)
     setPlanDate(date)
-    setRoute('workouts')
-    mainRef.current?.scrollTo(0, 0)
+    navigateRoute('workouts')
   }
   function start(next: Module) {
     playerOpener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
@@ -136,7 +156,10 @@ function Workspace({ state, update, error }: { state: State; update: Update; err
   }
   function swapForRecovery() {
     const nextHard = Array.from({ length: 8 }, (_, i) => plusDays(today, i)).find(key => days[dayFor(state, key)].level === 'Hard')
-    if (nextHard) update(before => ({ ...before, schedule: { ...before.schedule, [nextHard]: 6 } }))
+    if (nextHard) {
+      update(before => ({ ...before, schedule: { ...before.schedule, [nextHard]: 6 } }))
+      setSwappedDate(nextHard)
+    }
   }
 
   const reminders = useReminders(state, update, target => {
@@ -151,6 +174,7 @@ function Workspace({ state, update, error }: { state: State; update: Update; err
     {detail && <ExerciseDetail exercise={detail} phase={phase} level={level} log={log} state={state} today={today} close={() => setDetail(undefined)}/>}
     {red && <RedFlags close={() => setRed(false)}/>}
     {remindersOpen && <RemindersDialog state={state} update={update} close={() => setRemindersOpen(false)} test={reminders.test}/>}
+    {syncOpen && <SyncDialog sync={sync} close={() => setSyncOpen(false)}/>}
     {reminders.toastView}
     {review && <Suspense fallback={null}><WeeklyReview state={state} today={today} start={review} setStart={setReview} close={() => setReview(undefined)}/></Suspense>}
   </>
@@ -173,33 +197,39 @@ function Workspace({ state, update, error }: { state: State; update: Update; err
 
   const active = routes.find(item => item.id === route)!
   const hasPageH1 = route === 'today' || route === 'workouts'
+  const syncAria = 'Sync: ' + (sync.status === 'syncing' ? 'syncing' : sync.status === 'offline' ? 'offline' : sync.status === 'error' ? 'attention needed' : sync.config.enabled ? 'connected' : 'not linked')
   return <div className="app-shell">
     <a className="skip-link" href="#main-content">Skip to content</a>
     <aside className="sidebar">
       <button className="brand-button" aria-label="Comeback OS home" onClick={() => go('today')}><Wordmark/></button>
-      <nav aria-label="Main navigation">{routes.map(({ id, label, icon: Icon }) => <button key={id} className={route === id ? 'nav-item active' : 'nav-item'} aria-current={route === id ? 'page' : undefined} onClick={() => go(id)} title={label}><Icon size={19}/><span>{label}</span></button>)}</nav>
+      <nav aria-label="Main navigation">{routes.map(({ id, label, short, icon: Icon }) => <button key={id} className={route === id ? 'nav-item active' : 'nav-item'} aria-label={label} aria-current={route === id ? 'page' : undefined} onClick={() => go(id)} title={label}><Icon size={19} aria-hidden="true"/><span className="nav-full">{label}</span><span className="nav-short" aria-hidden="true">{short}</span></button>)}</nav>
       <div className="sidebar-bottom">
-        <div className="side-streak" title="Current streak"><Flame size={18}/><strong className="mono">{streak}</strong><span>day streak</span></div>
-        <button className="phase-chip" title="View program phases" onClick={() => go('program')}><span className="phase-icon"><LockKeyhole size={15}/></span><span><strong>Phase {phase}</strong><small>{phase ? 'Post-clearance' : 'Pre-clearance'}</small></span><ChevronRight size={15}/></button>
-        <div className="offline"><span/> Offline · saved on this PC</div>
+        <div className="side-streak" title="Current streak"><Flame size={18} aria-hidden="true"/><strong className="mono">{streak}</strong><span>day streak</span></div>
+        <button className="phase-chip" title="View program phases" aria-label={`Phase ${phase}: ${phase ? 'Post-clearance' : 'Pre-clearance'}`} onClick={() => go('program')}><span className="phase-icon"><LockKeyhole size={15} aria-hidden="true"/></span><span><strong>Phase {phase}</strong><small>{phase ? 'Post-clearance' : 'Pre-clearance'}</small></span><ChevronRight size={15} aria-hidden="true"/></button>
+        <div className="offline"><span className={'sync-ind ' + sync.status} aria-hidden="true"/> {sync.config.enabled ? (sync.status === 'offline' ? 'Offline · saved locally' : sync.status === 'error' ? 'Sync attention needed' : 'Gist sync enabled') : 'Offline · saved locally'}</div>
       </div>
     </aside>
     <div className="workspace">
       <header className="toolbar">
         <div className="toolbar-title">{hasPageH1 ? <strong>{active.label}</strong> : <h1 className="toolbar-h1">{active.label}</h1>}{subtitles[route] && <span>{subtitles[route]}</span>}</div>
         <div className="toolbar-right">
-          <button className="icon-btn" title="Reminders" aria-label="Reminders" onClick={() => setRemindersOpen(true)}><Bell size={18}/>{(state.reminders ?? []).some(r => r.on) && <i className="bell-dot" aria-hidden="true"/>}</button>
+          <button className={'sync-btn ' + sync.status} title="Private GitHub Gist sync" aria-label={syncAria} onClick={() => setSyncOpen(true)}>
+            {sync.status === 'syncing' ? <RefreshCw size={16} className="spin" aria-hidden="true"/> : sync.status === 'offline' ? <CloudOff size={16} aria-hidden="true"/> : <Cloud size={16} aria-hidden="true"/>}
+            <span>Sync</span>
+            <i className={'sync-dot ' + sync.status} aria-hidden="true"/>
+          </button>
+          <button className="icon-btn" title="Reminders" aria-label="Reminders" onClick={() => setRemindersOpen(true)}><Bell size={18} aria-hidden="true"/>{(state.reminders ?? []).some(r => r.on) && <i className="bell-dot" aria-hidden="true"/>}</button>
           <span className="toolbar-date">{dateLabel(today, { weekday: 'short', month: 'short', day: 'numeric' })}</span>
-          <button className="icon-btn" title={state.audio ? 'Mute beeps' : 'Enable beeps'} aria-label={state.audio ? 'Mute beeps' : 'Enable beeps'} aria-pressed={state.audio} onClick={() => { armAudio(); setting('audio') }}>{state.audio ? <Volume2 size={18}/> : <VolumeX size={18}/>}</button>
+          <button className="icon-btn" title={state.audio ? 'Mute beeps' : 'Enable beeps'} aria-label={state.audio ? 'Mute beeps' : 'Enable beeps'} aria-pressed={state.audio} onClick={() => { armAudio(); setting('audio') }}>{state.audio ? <Volume2 size={18} aria-hidden="true"/> : <VolumeX size={18} aria-hidden="true"/>}</button>
         </div>
       </header>
       <main className="main" id="main-content" ref={mainRef} tabIndex={-1}>
-        {error && <div className="alert" role="alert"><AlertTriangle size={17}/>{error}</div>}
+        {error && <div className="alert" role="alert"><AlertTriangle size={17} aria-hidden="true"/>{error}</div>}
         {(hold || reasons.length > 0) && route !== 'program' && <div className={hold ? 'alert global-flag' : 'notice global-flag'} role="status">
-          <AlertTriangle size={21}/><div><strong>{hold ? 'Training stops for today' : 'Recovery flag'}</strong><p>{reasons.join(' · ')}. {hold ? 'Review the surgeon checklist and swap the next hard session for recovery. ' : ''}{deloadText}</p></div>
+          <AlertTriangle size={21} aria-hidden="true"/><div><strong>{hold ? 'Training stops for today' : 'Recovery flag'}</strong><p>{reasons.join(' · ')}. {hold ? 'Review the surgeon checklist and swap the next hard session for recovery. ' : ''}{deloadText}</p></div>
           {hold ? <button className="button subtle" onClick={() => setRed(true)}>Red flags</button> :
             <button className="button subtle" onClick={() => update(before => ({ ...before, deload: today }))} disabled={state.deload === today}>{state.deload === today ? 'Deload applied' : 'Apply 7-day deload'}</button>}
-          <button className="button subtle" onClick={swapForRecovery}>Swap next hard day</button>
+          <button className="button subtle" onClick={swapForRecovery} disabled={Boolean(swappedDate)}>{swappedDate ? 'Swapped ' + dateLabel(swappedDate, { weekday: 'short', month: 'short', day: 'numeric' }) : 'Swap next hard day'}</button>
         </div>}
         <Suspense fallback={fallback}>
           {route === 'today' && <Today state={state} today={today} phase={phase} start={start} preview={preview} showDetail={setDetail} setPain={setPain} openFlags={() => setRed(true)} openProgress={() => go('progress')} openReview={setReview}/>}

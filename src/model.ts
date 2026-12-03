@@ -38,6 +38,7 @@ export type State = {
   hrBaseline?: number
   weekOverride?: number
   deload?: string
+  updatedAt?: string
 }
 export type ReminderTarget = Module | 'checkin' | 'bed'
 export type Reminder = { id: string; label: string; time: string; days: number[]; target: ReminderTarget; on: boolean }

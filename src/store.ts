@@ -13,6 +13,7 @@ function openDb(): Promise<IDBDatabase> {
 export function useStore() {
   const [state, setState] = useState<State>()
   const [error, setError] = useState('')
+  const [localTick, setLocalTick] = useState(0)
   const handle = useRef<IDBDatabase>(null)
   const current = useRef<State>(null)
   useEffect(() => {
@@ -35,21 +36,33 @@ export function useStore() {
     }).catch(() => setError('The workout database could not be opened.'))
     return () => { mounted = false; handle.current?.close(); handle.current = null }
   }, [])
-  function update(change: (before: State) => State) {
-    if (!current.current || !handle.current) return
-    const next = change(current.current)
+  function write(next: State, backup?: State) {
+    if (!handle.current) return false
     try {
       const transaction = handle.current.transaction('data', 'readwrite', { durability: 'strict' })
-      transaction.objectStore('data').put(next, 'program')
+      const store = transaction.objectStore('data')
+      if (backup) store.put(backup, 'program-backup')
+      store.put(next, 'program')
       transaction.oncomplete = () => setError('')
       transaction.onabort = () => setError('Changes could not be saved. Check available disk space before closing.')
       current.current = next
       setState(next)
+      return true
     } catch {
       setError('Changes could not be saved. Reopen the app and try again.')
+      return false
     }
   }
-  return { state, update, error }
+  function update(change: (before: State) => State) {
+    if (!current.current) return
+    const next: State = { ...change(current.current), updatedAt: new Date().toISOString() }
+    if (write(next)) setLocalTick(t => t + 1)
+  }
+  function replaceFromRemote(next: State) {
+    if (!current.current) return
+    write(next, current.current)
+  }
+  return { state, update, replaceFromRemote, localTick, error }
 }
 export type Update = ReturnType<typeof useStore>['update']
 
