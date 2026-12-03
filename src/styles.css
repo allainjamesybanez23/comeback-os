@@ -1035,40 +1035,53 @@ dialog.modal.wide{width:min(760px,calc(100vw - 28px))}
   .search{min-width:0;width:100%}
   .lib-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
   .view-tabs,.segmented{width:100%;max-width:100%}
-  .editor-panel .panel-header{flex-wrap:wrap}
+  .panel-header{flex-wrap:wrap;padding:12px 14px}
+  .padded{padding:14px}
+  .schedule-row{padding:10px 12px;gap:8px}
+  .schedule-row .button{padding:0 10px;font-size:12.5px}
+  .editor-controls{padding:10px 12px;gap:8px}
+  .editor-controls .field{min-width:0;flex:1 1 100px}
   .editor-row{grid-template-columns:40px minmax(0,1fr);gap:8px 10px;padding:10px 12px}
   .editor-row>div:nth-child(2){min-width:0}
   .editor-actions{grid-column:1/-1;justify-content:space-between;gap:4px}
   .editor-actions .icon-btn{width:44px;height:44px}
+  .weight-weeks{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .month-grid{padding:10px;gap:3px}
+  .calendar-cell,.calendar-blank{min-height:48px;padding:4px}
+  .minutes-fieldset{grid-template-columns:minmax(0,1fr)}
+  .compact-field{min-width:0;max-width:100%;width:100%}
+  .day-chips button{min-width:38px;min-height:38px}
 
   /* WorkoutPlayer fitted for 393x852 */
-  .player-shell{height:100dvh;width:100%;overflow:hidden;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
-  .player-bar{flex-wrap:nowrap;gap:6px;padding:6px 10px}
-  .player-title{flex:1;min-width:0}
+  .player-shell{grid-template-columns:minmax(0,1fr);height:100dvh;width:100%;max-width:100vw;overflow:hidden;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+  .player-shell>*{min-width:0;max-width:100%}
+  .player-bar{flex-wrap:wrap;gap:6px 8px;padding:6px 10px}
+  .player-title{order:0;flex:1 1 140px;min-width:0}
   .player-title .eyebrow{font-size:10px}
-  .player-title strong{font-size:13.5px}
-  .player-progress{flex:none;min-width:0;gap:0;font-size:11.5px;white-space:nowrap}
+  .player-title strong{font-size:14px}
+  .player-progress{order:0;flex:0 0 auto;min-width:0;gap:0;font-size:12px;white-space:nowrap}
   .player-progress .progress-track{display:none}
-  .player-tools{gap:4px}
+  .player-tools{order:2;flex:1 1 100%;justify-content:space-between;gap:6px}
   .player-tools .elapsed{display:none}
-  .pain-chip{min-height:44px;padding:0 8px;font-size:11.5px;gap:4px}
+  .pain-chip{flex:1;justify-content:center;min-height:44px;padding:0 10px;font-size:12px;gap:5px}
   .player-main{display:flex;flex-direction:column;gap:8px;padding:8px 10px;min-height:0;overflow:hidden}
-  .demo-panel{flex:0 0 auto;height:22dvh;min-height:132px;max-height:185px;padding:6px;border-radius:var(--r-md);grid-template-rows:minmax(0,1fr)}
+  .demo-panel{flex:0 0 auto;height:20dvh;min-height:124px;max-height:172px;padding:6px;border-radius:var(--r-md);grid-template-rows:minmax(0,1fr)}
   .demo-cues{display:none}
   .mobile-guide-btn{display:inline-flex;align-self:flex-start}
   .player-anim .anim-stage{min-height:0;height:100%}
   .player-anim .anim-label{font-size:11.5px;padding:4px 8px;top:6px;left:6px}
   .player-anim .anim-toggle{width:44px;height:44px;top:6px;right:6px}
   .control-panel{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:10px 12px;gap:6px;border-radius:var(--r-md)}
+  .control-meta{min-width:0;max-width:100%}
   .exercise-title{font-size:26px;line-height:1}
   .set-line{font-size:12.5px}
   .chips .chip{padding:3px 8px;font-size:11.5px}
-  .big-display{min-height:108px;padding:2px 0;flex:0 1 auto}
-  .timer-ring{width:min(148px,19dvh)}
-  .ring-label{font-size:11px}
-  .ring-time{font-size:34px}
-  .ring-count{font-size:52px}
-  .rep-target strong{font-size:54px}
+  .big-display{min-height:0;padding:4px 0;flex:0 0 auto}
+  .timer-ring{width:min(132px,17dvh);height:min(132px,17dvh)}
+  .ring-label{font-size:10.5px}
+  .ring-time{font-size:32px}
+  .ring-count{font-size:48px}
+  .rep-target strong{font-size:52px}
   .rep-target span{font-size:12px;margin-top:2px}
   .log-inputs{gap:8px}
   .stepper{padding:6px 8px;gap:2px}
