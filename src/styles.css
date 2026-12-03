@@ -1035,6 +1035,11 @@ dialog.modal.wide{width:min(760px,calc(100vw - 28px))}
   .search{min-width:0;width:100%}
   .lib-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
   .view-tabs,.segmented{width:100%;max-width:100%}
+  .editor-panel .panel-header{flex-wrap:wrap}
+  .editor-row{grid-template-columns:40px minmax(0,1fr);gap:8px 10px;padding:10px 12px}
+  .editor-row>div:nth-child(2){min-width:0}
+  .editor-actions{grid-column:1/-1;justify-content:space-between;gap:4px}
+  .editor-actions .icon-btn{width:44px;height:44px}
 
   /* WorkoutPlayer fitted for 393x852 */
   .player-shell{height:100dvh;width:100%;overflow:hidden;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
