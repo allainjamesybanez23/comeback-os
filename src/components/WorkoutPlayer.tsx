@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { AlertTriangle, ArrowRight, Check, ChevronLeft, ChevronRight, Clock3, Flame, LockKeyhole, Mic, MicOff, Minus, Pause, Play, Plus, SkipForward, Sparkle, Timer, Trophy, Volume2, VolumeX, X } from 'lucide-react'
+import { AlertTriangle, ArrowRight, Check, ChevronLeft, ChevronRight, Clock3, Flame, LockKeyhole, Mic, MicOff, Minus, Pause, Play, Plus, RotateCcw, SkipForward, Sparkle, Timer, Trophy, Volume2, VolumeX, X } from 'lucide-react'
 import type { Exercise, Section } from '../data/comebackProgram'
 import { quotes } from '../data/comebackProgram'
 import { blockedReason, historyFor, loadKg, moduleLabel, moduleOrder, queueFor, sessionDone, sided, statsFor, targetReps, timerPlan, weekRings, workSeconds, type Module, type SetLog, type State, type Step } from '../model'
@@ -31,6 +31,7 @@ type Props = {
   showDetail(item: Exercise): void
   onSetting(key: Setting): void
   onExit(): void
+  onRedo(): void
   startNext(module: Module): void
 }
 
@@ -563,6 +564,7 @@ function Finish(props: Props & { startedBadges: string[]; elapsed: number; queue
     <div className="finish-actions">
       {next && <button className="button xl go" onClick={() => props.startNext(next)}><NextIcon size={20}/>Start {moduleLabel[next].toLowerCase()}<ArrowRight size={18}/></button>}
       <button className="button subtle xl" onClick={props.onExit}>Back to Today</button>
+      <button className="button ghost xl" onClick={props.onRedo} disabled={(log.pain ?? 0) >= 3}><RotateCcw size={18} aria-hidden="true"/>Redo session</button>
     </div>
   </main>
 }

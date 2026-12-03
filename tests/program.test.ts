@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import { circuit, circuitRows, cooldown, dailyMobility, days, expansion, foamRows, gripDrills, handleDrills, leftHandles, phases, rehabRows, sundayFlow, sundayMobility, warmUp, type Exercise } from '../src/data/comebackProgram'
 import { motionFor } from '../src/anim/motions'
 import { benefits } from '../src/data/benefits'
-import { activePhase, blockedReason, calendarWeek, clearanceEarliest, editKey, gateLevel, migrate, stepSeconds, timerPlan, defaultReminders, dueReminders, eligiblePhase, exerciseSeries, formatDuration, weekTotals, fresh, loadKg, sessionTimes, plusDays, prescribed, programSections, queueFor, recoveryReasons, scheduleConflicts, sessionDone, statsFor, targetReps, weightTrend, weekFor, workSeconds, type State } from '../src/model'
+import { activePhase, blockedReason, calendarWeek, clearanceEarliest, editKey, gateLevel, migrate, resetSessionLog, stepSeconds, timerPlan, defaultReminders, dueReminders, eligiblePhase, exerciseSeries, formatDuration, weekTotals, fresh, loadKg, sessionTimes, plusDays, prescribed, programSections, queueFor, recoveryReasons, scheduleConflicts, sessionDone, statsFor, targetReps, weightTrend, weekFor, workSeconds, type State } from '../src/model'
 import { tempoTicks } from '../src/audio'
 import { spokenDose } from '../src/voice'
 
@@ -269,4 +269,48 @@ test('every new exercise has a family, gate, side, range and equipment list', ()
     assert.ok(item.range![0] <= item.range![1], item.name)
   }
   assert.ok(handleDrills.length >= 20 && handleDrills.length <= 30)
+})
+
+test('resetSessionLog clears only the redone module while keeping check-in, pain and other sessions', () => {
+  const key = '2026-11-23'
+  const workoutSections = programSections(fresh, key, 'workout', key)
+  const rehabSections = programSections(fresh, key, 'rehab', key)
+  const workoutStep = queueFor(workoutSections)[0]
+  const rehabStep = queueFor(rehabSections)[0]
+  const log = {
+    status: 'full' as const,
+    pain: 1,
+    rehab: true,
+    check: { sleep: 8, weight: 73 },
+    stopped: [workoutStep.item.id, rehabStep.item.id],
+    done: { workout: true, rehab: true },
+    time: { workout: 2400, rehab: 600 },
+    started: { workout: 1000, rehab: 2000 },
+    sets: {
+      [workoutStep.id]: { contacts: 0, reps: 10, kg: 17 },
+      [rehabStep.id]: { contacts: 0, reps: 15 },
+    },
+  }
+
+  const afterWorkoutReset = resetSessionLog(log, workoutSections, 'workout')
+  assert.equal(sessionDone(afterWorkoutReset, 'workout'), false)
+  assert.equal(sessionDone(afterWorkoutReset, 'rehab'), true)
+  assert.equal(afterWorkoutReset.status, 'recovery')
+  assert.equal(afterWorkoutReset.time?.workout, undefined)
+  assert.equal(afterWorkoutReset.time?.rehab, 600)
+  assert.equal(afterWorkoutReset.started?.workout, undefined)
+  assert.equal(afterWorkoutReset.started?.rehab, 2000)
+  assert.equal(afterWorkoutReset.sets?.[workoutStep.id], undefined)
+  assert.deepEqual(afterWorkoutReset.sets?.[rehabStep.id], { contacts: 0, reps: 15 })
+  assert.deepEqual(afterWorkoutReset.stopped, [rehabStep.item.id])
+  assert.deepEqual(afterWorkoutReset.check, { sleep: 8, weight: 73 })
+  assert.equal(afterWorkoutReset.pain, 1)
+
+  const afterBothReset = resetSessionLog(afterWorkoutReset, rehabSections, 'rehab')
+  assert.equal(sessionDone(afterBothReset, 'rehab'), false)
+  assert.equal(afterBothReset.rehab, undefined)
+  assert.equal(afterBothReset.status, undefined)
+  assert.equal(afterBothReset.sets, undefined)
+  assert.equal(afterBothReset.time, undefined)
+  assert.deepEqual(afterBothReset.check, { sleep: 8, weight: 73 })
 })

@@ -9,6 +9,7 @@ import { Court, FaithIcon, Readiness, Rings, moduleBlurb, moduleIcon, ringTones,
 type Props = {
   state: State; today: string; phase: number
   start(module: Module): void
+  redo(module: Module): void
   preview(module: Module, date?: string): void
   showDetail(item: Exercise): void
   setPain(value: number): void
@@ -18,7 +19,7 @@ type Props = {
 }
 const greeting = () => { const h = new Date().getHours(); return h < 5 ? 'Late night grind' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening' }
 
-export function Today({ state, today, phase, start, preview, showDetail, setPain, openFlags, openProgress, openReview }: Props) {
+export function Today({ state, today, phase, start, redo, preview, showDetail, setPain, openFlags, openProgress, openReview }: Props) {
   const [verseOffset, setVerse] = useState(0)
   const [spot, setSpot] = useState(0)
   const [heroPaused, setHeroPaused] = useState(false)
@@ -90,7 +91,10 @@ export function Today({ state, today, phase, start, preview, showDetail, setPain
             </ul>
             {started && <div className="hero-progress"><div className="progress-track"><span style={{ width: workout.stats.done / workout.stats.sets * 100 + '%' }}/></div><span className="mono">{workout.stats.done}/{workout.stats.sets} sets</span></div>}
             <div className="hero-actions">
-              {workout.done ? <span className="done-badge"><Check size={18}/>Workout complete{log.time?.workout ? ' · ' + formatDuration(log.time.workout) : ''}</span> :
+              {workout.done ? <>
+                <span className="done-badge"><Check size={18}/>Workout complete{log.time?.workout ? ' · ' + formatDuration(log.time.workout) : ''}</span>
+                <button className="button subtle" onClick={() => redo('workout')} disabled={hold} title={hold ? 'Pain at 3/10 or more: training is locked for today' : undefined}><RotateCcw size={16} aria-hidden="true"/>Redo</button>
+              </> :
                 <button className="button xl go" onClick={() => start('workout')} disabled={hold} title={hold ? 'Pain at 3/10 or more: training is locked for today' : undefined}><Play size={20} fill="currentColor"/>{started ? 'Resume workout' : 'Start workout'}<ArrowRight size={18}/></button>}
               <button className="button ghost light" onClick={() => preview('workout')}>{workout.done ? 'Review session' : 'Preview'}<ChevronRight size={17}/></button>
             </div>
@@ -120,7 +124,7 @@ export function Today({ state, today, phase, start, preview, showDetail, setPain
                 <p>{moduleBlurb[m]}</p>
                 <p className="session-count">{info.stats.exercises} exercises · {info.stats.sets} sets{partial ? ` · ${info.stats.done} done` : ''}</p>
                 <div className="session-actions">
-                  {info.done ? <button className="button subtle" onClick={() => start(m)}><RotateCcw size={16} aria-hidden="true"/>Review</button> :
+                  {info.done ? <button className="button subtle" onClick={() => redo(m)} disabled={hold}><RotateCcw size={16} aria-hidden="true"/>Redo</button> :
                     <button className="button" onClick={() => start(m)} disabled={hold}><Play size={16} fill="currentColor" aria-hidden="true"/>{partial ? 'Resume' : 'Start'}</button>}
                   <button className="button ghost" onClick={() => preview(m)}>Preview</button>
                 </div>

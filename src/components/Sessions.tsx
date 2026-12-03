@@ -1,4 +1,4 @@
-import { ArrowRight, Check, ChevronLeft, ChevronRight, Clock3, Layers, ListOrdered, Pencil, Play, Repeat } from 'lucide-react'
+import { ArrowRight, Check, ChevronLeft, ChevronRight, Clock3, Layers, ListOrdered, Pencil, Play, Repeat, RotateCcw } from 'lucide-react'
 import { days, type Exercise, type Section } from '../data/comebackProgram'
 import { activePhase, dateLabel, dayFor, editKey, formatDuration, moduleLabel, moduleOrder, plusDays, programSections, sessionDone, sessionMinutes, sessionStats, weekFor, type DayLog, type Module, type State } from '../model'
 import { ExerciseRow, Tabs, moduleBlurb, moduleIcon, useTabIds } from './ui'
@@ -9,6 +9,7 @@ type Props = {
   setModule(module: Module): void
   setDate(date: string): void
   start(module: Module): void
+  redo(module: Module): void
   showDetail(item: Exercise): void
 }
 type Group = { kind: 'single'; item: Exercise } | { kind: 'superset'; letter: string; items: Exercise[] } | { kind: 'circuit'; items: Exercise[]; rounds: number; note: string }
@@ -33,7 +34,7 @@ export function groupRows(section: Section): Group[] {
 }
 const doneCount = (log: DayLog, id: string) => Object.keys(log.sets ?? {}).filter(key => key.startsWith(id + ':')).length
 
-export function Sessions({ state, today, phase, module, date, setModule, setDate, start, showDetail }: Props) {
+export function Sessions({ state, today, phase, module, date, setModule, setDate, start, redo, showDetail }: Props) {
   const log = state.logs[date] ?? {}
   const sections = programSections(state, date, module, today)
   const stats = sessionStats(sections, log)
@@ -70,7 +71,10 @@ export function Sessions({ state, today, phase, module, date, setModule, setDate
         {edited && <p className="edited-note"><Pencil size={14}/>Your edited plan. Program updates and the coach engine skip this day’s main work until you reset it in Program → Exercise editor.</p>}
       </div>
       <div className="session-lead-actions">
-        {isToday || done ? (done ? <span className="done-badge"><Check size={18}/>Complete{log.time?.[module] ? ' · ' + formatDuration(log.time[module]!) : ''}</span> :
+        {isToday || done ? (done ? <>
+          <span className="done-badge"><Check size={18}/>Complete{log.time?.[module] ? ' · ' + formatDuration(log.time[module]!) : ''}</span>
+          {isToday && <button className="button subtle" onClick={() => redo(module)} disabled={hold}><RotateCcw size={16} aria-hidden="true"/>Redo session</button>}
+        </> :
           <button className="button xl go" onClick={() => start(module)} disabled={hold}><Play size={19} fill="currentColor"/>{stats.done ? 'Resume' : 'Start'} session<ArrowRight size={18}/></button>) :
           <p className="muted">Preview only. Sessions start on their day.</p>}
         {stats.done > 0 && <span className="mono muted">{stats.done}/{stats.sets} sets logged{!done && log.time?.[module] ? ' · ' + formatDuration(log.time[module]!) + ' so far' : ''}</span>}

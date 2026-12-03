@@ -393,6 +393,36 @@ export function sessionDone(log: DayLog | undefined, module: Module) {
   if (module === 'rehab') return Boolean(log.rehab)
   return false
 }
+/* Clears one module's sets, completion and timer for a single day so it can be redone cleanly
+   without touching check-ins, forearm pain, other modules today, or prior days. */
+export function resetSessionLog(log: DayLog | undefined, sections: Section[], module: Module): DayLog {
+  if (!log) return {}
+  const stepIds = new Set(queueFor(sections).map(step => step.id))
+  const itemIds = new Set(sections.flatMap(section => section.rows.map(row => row.id)))
+  const sets = log.sets
+    ? Object.fromEntries(Object.entries(log.sets).filter(([key]) => !stepIds.has(key) && !itemIds.has(key.split(':')[0])))
+    : undefined
+  const stopped = log.stopped?.filter(id => !itemIds.has(id))
+  const done = log.done ? { ...log.done } : undefined
+  if (done) delete done[module]
+  const time = log.time ? { ...log.time } : undefined
+  if (time) delete time[module]
+  const started = log.started ? { ...log.started } : undefined
+  if (started) delete started[module]
+  const next: DayLog = {
+    ...log,
+    sets: sets && Object.keys(sets).length ? sets : undefined,
+    stopped: stopped?.length ? stopped : undefined,
+    done: done && Object.keys(done).length ? done : undefined,
+    time: time && Object.keys(time).length ? time : undefined,
+    started: started && Object.keys(started).length ? started : undefined,
+    rehab: module === 'rehab' ? undefined : log.rehab,
+  }
+  const otherDone = moduleOrder.some(m => m !== module && sessionDone(next, m))
+  if (module === 'workout') next.status = otherDone ? 'recovery' : undefined
+  else if (next.status === 'recovery' && !otherDone) next.status = undefined
+  return next
+}
 export function targetReps(reps: string) {
   const match = /^(\d+)/.exec(reps.trim())
   return match && !/\b(s|min)\b/.test(reps.split(/\s*[×x+]\s*/)[0]) ? Number(match[1]) : undefined

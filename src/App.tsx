@@ -1,10 +1,10 @@
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react'
 import { AlertTriangle, Bell, BookOpen, CalendarRange, ChevronRight, Cloud, CloudOff, Dumbbell, Flame, HeartPulse, Home, LockKeyhole, RefreshCw, Trophy, Volume2, VolumeX } from 'lucide-react'
 import { days, type Exercise } from './data/comebackProgram'
-import { activePhase, dateKey, dateLabel, dayFor, deloadText, gateLevel, moduleLabel, plusDays, programSections, recoveryReasons, statsFor, type DayLog, type Module, type SetLog, type State, type Step } from './model'
+import { activePhase, dateKey, dateLabel, dayFor, deloadText, gateLevel, moduleLabel, plusDays, programSections, recoveryReasons, resetSessionLog, statsFor, type DayLog, type Module, type SetLog, type State, type Step } from './model'
 import { useStore, type Update } from './store'
 import { useSync } from './sync'
-import { ExerciseDetail, RedFlags, Wordmark } from './components/ui'
+import { Dialog, ExerciseDetail, RedFlags, Wordmark } from './components/ui'
 import { Sessions } from './components/Sessions'
 import { Today } from './components/Today'
 import type { Setting } from './components/WorkoutPlayer'
@@ -65,6 +65,7 @@ function Workspace({ state, update, replaceFromRemote, localTick, error }: { sta
   const [review, setReview] = useState<string>()
   const [remindersOpen, setRemindersOpen] = useState(false)
   const [syncOpen, setSyncOpen] = useState(false)
+  const [redoTarget, setRedoTarget] = useState<Module>()
   const [swappedDate, setSwappedDate] = useState('')
   const sync = useSync(state, localTick, replaceFromRemote)
   const mainRef = useRef<HTMLElement>(null)
@@ -107,6 +108,12 @@ function Workspace({ state, update, replaceFromRemote, localTick, error }: { sta
     playerOpener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
     armAudio()
     setSession({ module: next, key: Date.now(), date: today })
+  }
+  function confirmRedo(target: Module) {
+    const sections = programSections(state, today, target, today)
+    update(before => ({ ...before, logs: { ...before.logs, [today]: resetSessionLog(before.logs[today], sections, target) } }))
+    setRedoTarget(undefined)
+    start(target)
   }
   function leaveSession() {
     setSession(undefined)
@@ -175,6 +182,13 @@ function Workspace({ state, update, replaceFromRemote, localTick, error }: { sta
     {red && <RedFlags close={() => setRed(false)}/>}
     {remindersOpen && <RemindersDialog state={state} update={update} close={() => setRemindersOpen(false)} test={reminders.test}/>}
     {syncOpen && <SyncDialog sync={sync} close={() => setSyncOpen(false)}/>}
+    {redoTarget && <Dialog title={'Redo ' + moduleLabel[redoTarget].toLowerCase() + '?'} close={() => setRedoTarget(undefined)}>
+      <p>This clears today’s logged sets and timer for {moduleLabel[redoTarget].toLowerCase()} so you can run it fresh from set 1. Your other sessions today, check-in, and previous days stay saved.</p>
+      <div className="dialog-actions">
+        <button className="button" autoFocus onClick={() => confirmRedo(redoTarget)}>Redo session</button>
+        <button className="button ghost" onClick={() => setRedoTarget(undefined)}>Cancel</button>
+      </div>
+    </Dialog>}
     {reminders.toastView}
     {review && <Suspense fallback={null}><WeeklyReview state={state} today={today} start={review} setStart={setReview} close={() => setReview(undefined)}/></Suspense>}
   </>
@@ -189,7 +203,7 @@ function Workspace({ state, update, replaceFromRemote, localTick, error }: { sta
           complete={() => updateLog(date, before => finished(before, m))}
           addTime={seconds => addTime(date, m, seconds)} markStarted={() => markStarted(date, m)}
           stop={item => stop(item, date)} setPain={value => setPain(value, date)} openFlags={() => setRed(true)} showDetail={setDetail} onSetting={setting}
-          onExit={leaveSession} startNext={next => start(next)}/>
+          onExit={leaveSession} onRedo={() => setRedoTarget(m)} startNext={next => start(next)}/>
       </Suspense>
       {dialogs}
     </>
@@ -232,8 +246,8 @@ function Workspace({ state, update, replaceFromRemote, localTick, error }: { sta
           <button className="button subtle" onClick={swapForRecovery} disabled={Boolean(swappedDate)}>{swappedDate ? 'Swapped ' + dateLabel(swappedDate, { weekday: 'short', month: 'short', day: 'numeric' }) : 'Swap next hard day'}</button>
         </div>}
         <Suspense fallback={fallback}>
-          {route === 'today' && <Today state={state} today={today} phase={phase} start={start} preview={preview} showDetail={setDetail} setPain={setPain} openFlags={() => setRed(true)} openProgress={() => go('progress')} openReview={setReview}/>}
-          {route === 'workouts' && <Sessions state={state} today={today} phase={phase} module={module} date={planDate} setModule={setModule} setDate={setPlanDate} start={start} showDetail={setDetail}/>}
+          {route === 'today' && <Today state={state} today={today} phase={phase} start={start} redo={setRedoTarget} preview={preview} showDetail={setDetail} setPain={setPain} openFlags={() => setRed(true)} openProgress={() => go('progress')} openReview={setReview}/>}
+          {route === 'workouts' && <Sessions state={state} today={today} phase={phase} module={module} date={planDate} setModule={setModule} setDate={setPlanDate} start={start} redo={setRedoTarget} showDetail={setDetail}/>}
           {route === 'library' && <Library state={state} phase={phase} level={level} open={setDetail}/>}
           {route === 'progress' && <Progress state={state} update={update} today={today} openReview={setReview}/>}
           {route === 'checkin' && <CheckInForm state={state} update={update} today={today}/>}
